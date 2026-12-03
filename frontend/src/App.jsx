@@ -1,4 +1,3 @@
-import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
@@ -8,6 +7,11 @@ import { ForgotPassword } from './pages/ForgotPassword';
 import { Profile } from './pages/Profile';
 import { OwnerDashboard } from './pages/OwnerDashboard';
 import { CustomerDashboard } from './pages/CustomerDashboard';
+import { Inventory } from './pages/Inventory';
+import { PointOfSale } from './pages/PointOfSale';
+import { CustomerLedger } from './pages/CustomerLedger';
+import { AnalyticsReports } from './pages/AnalyticsReports';
+import { CustomerPortal } from './pages/CustomerPortal';
 import './styles/index.css';
 
 function RootRedirect() {
@@ -42,6 +46,9 @@ export function App() {
           <Route path="/register" element={<Register />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
 
+          {/* Public Customer Balance Portal by Mobile Number (FR-017..FR-020) */}
+          <Route path="/portal" element={<CustomerPortal />} />
+
           {/* Protected Profile & Password Management (Both Roles) */}
           <Route
             path="/profile"
@@ -52,12 +59,44 @@ export function App() {
             }
           />
 
-          {/* Protected Store Owner Dashboard */}
+          {/* Protected Store Owner Routes */}
           <Route
             path="/owner/dashboard"
             element={
               <ProtectedRoute allowedRoles={['STORE_OWNER']}>
                 <OwnerDashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/owner/inventory"
+            element={
+              <ProtectedRoute allowedRoles={['STORE_OWNER']}>
+                <Inventory />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/owner/pos"
+            element={
+              <ProtectedRoute allowedRoles={['STORE_OWNER']}>
+                <PointOfSale />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/owner/ledger"
+            element={
+              <ProtectedRoute allowedRoles={['STORE_OWNER']}>
+                <CustomerLedger />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/owner/analytics"
+            element={
+              <ProtectedRoute allowedRoles={['STORE_OWNER']}>
+                <AnalyticsReports />
               </ProtectedRoute>
             }
           />

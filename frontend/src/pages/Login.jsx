@@ -101,6 +101,12 @@ export function Login() {
               Create an account
             </Link>
           </p>
+          <p style={{ marginTop: '10px' }}>
+            Customer?{' '}
+            <Link to="/portal" className="auth-link">
+              Check Utang Balance via Mobile Number
+            </Link>
+          </p>
         </div>
       </div>
     </div>

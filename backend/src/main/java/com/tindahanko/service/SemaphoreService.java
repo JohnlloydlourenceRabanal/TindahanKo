@@ -45,6 +45,59 @@ public class SemaphoreService {
     }
 
     /**
+     * Result of an SMS dispatch attempt via Semaphore API or local simulation fallback.
+     */
+    public record SmsDispatchResult(String status, String providerResponse) {}
+
+    /**
+     * Generic SMS dispatch used by Feature 5 (Utang Alert, Due Reminder, Low Stock Alert, Payment Receipt).
+     * Dispatches live via Semaphore API v4 when configured, or logs cleanly to server console as SIMULATED fallback.
+     */
+    public SmsDispatchResult dispatchSms(String mobileNumber, String messageText) {
+        String cleanNumber = mobileNumber.trim().replaceAll("[\\s\\-\\(\\)]", "");
+        if (cleanNumber.startsWith("+63")) {
+            cleanNumber = "0" + cleanNumber.substring(3);
+        }
+
+        if (isLiveConfigured()) {
+            try {
+                HttpHeaders headers = new HttpHeaders();
+                headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
+
+                MultiValueMap<String, String> formData = new LinkedMultiValueMap<>();
+                formData.add("apikey", apiKey.trim());
+                formData.add("number", cleanNumber);
+                formData.add("message", messageText);
+                if (senderName != null && !senderName.trim().isEmpty() && !senderName.trim().equalsIgnoreCase("SEMAPHORE")) {
+                    formData.add("sendername", senderName.trim());
+                }
+
+                HttpEntity<MultiValueMap<String, String>> requestEntity = new HttpEntity<>(formData, headers);
+                ResponseEntity<String> response = restTemplate.postForEntity(SEMAPHORE_API_URL, requestEntity, String.class);
+
+                String body = response.getBody() != null ? response.getBody() : "HTTP " + response.getStatusCode();
+                if (body.length() > 480) {
+                    body = body.substring(0, 480);
+                }
+                logger.info("[SEMAPHORE API] SMS dispatched to {}: {}", cleanNumber, response.getStatusCode());
+                return new SmsDispatchResult("SENT", body);
+            } catch (Exception e) {
+                String err = e.getMessage() != null ? e.getMessage() : "Unknown Semaphore error";
+                if (err.length() > 450) {
+                    err = err.substring(0, 450);
+                }
+                logger.warn("[SEMAPHORE API FALLBACK] Live SMS failed for {}: {}", cleanNumber, err);
+                System.out.println("\n[TindahanKo SMS Fallback -> " + cleanNumber + "]: " + messageText + " (" + err + ")\n");
+                return new SmsDispatchResult("SIMULATED", "Fallback console log: " + err);
+            }
+        } else {
+            logger.info("[TindahanKo SMS SIMULATED -> {}]: {}", cleanNumber, messageText);
+            System.out.println("\n[TindahanKo SMS Simulated -> " + cleanNumber + "]: " + messageText + "\n");
+            return new SmsDispatchResult("SIMULATED", "Logged to server console (SEMAPHORE_API_KEY not configured)");
+        }
+    }
+
+    /**
      * Sends password reset verification code via Semaphore SMS API.
      * If live API key is missing, logs cleanly to the server console.
      *

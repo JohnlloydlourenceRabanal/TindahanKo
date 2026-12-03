@@ -7,8 +7,23 @@
 > **A Web-Based Inventory and Customer Credit Management System with SMS Reminders and Digital Payment Integration for Neighborhood Sari-Sari Stores**  
 > *Course:* IT342 - Systems Integration and Architecture 1  
 > *Author:* John Lloyd Lourence C. Rabanal  
-> *Submission:* Project Development Increment 2 (User Profile & Password Management Module)  
-> *Branch:* `main` (Increment 1 & 2 features, documentation, and completion report consolidated)
+> *Submission:* Project Development Increment 3 (Core System Features: Inventory, POS, Utang Ledger, Customer Portal, SMS Notifications & Sales Analytics)  
+> *Branch:* `main` (Increments 1, 2 & 3 features, automated integration tests, documentation, and completion report consolidated)
+
+---
+
+## Increment 3 Deliverables & Verification Checklist
+All mandatory core features and additional SRS features for **Increment 3** are fully operational, integrated across ReactJS + Spring Boot + PostgreSQL, and verified with automated end-to-end integration tests:
+
+| Requirement / Deliverable | SRS FR IDs | Status | Implementation Details |
+|---|---|---|---|
+| **1. Product & Stock Management** | `FR-002` – `FR-006` | ✅ Complete | Full product CRUD, category/status filtering (`IN_STOCK`, `LOW_STOCK`, `OUT_OF_STOCK`), reorder threshold highlighting, manual stock restock/deduction with negative-stock prevention, and safe archiving when referenced by sales or SMS logs. |
+| **2. Point of Sale & Credit Recording** | `FR-007` – `FR-011` | ✅ Complete | Interactive split-pane POS terminal with automatic subtotal & total calculation, Cash vs. Credit (*Utang*) recording, atomic `@Transactional` inventory deduction (`NFR-001`, `NFR-010`), and strict server/client credit limit overflow blocking (`FR-011`). |
+| **3. Customer Utang Ledger** | `FR-012` – `FR-016` | ✅ Complete | Customer profile CRUD (validated Philippine mobile number, address/note, credit limit, due date), 3-step cash repayment recording, automatic running balance updates, chronological ledger history, and status reconciliation (`Paid`, `Partially Paid`, `Unpaid`). |
+| **4. Customer Balance Portal** | `FR-017` – `FR-020` | ✅ Complete | Dual access: authenticated Customer Dashboard (`/customer/dashboard`) automatically synced by registered mobile number AND public 11-digit Philippine mobile lookup portal (`/portal`) showing live balance, credit limit, due date, itemized credit purchases, and payment history. |
+| **5. Automated SMS Notification System** | `FR-021` – `FR-025` | ✅ Complete | Semaphore SMS API v4 integration with graceful console simulation fallback for Utang Purchase Alerts (`FR-021`), Manual & Bulk Due Date Reminders (`FR-022`), Low Stock Owner Alerts (`FR-023`), Payment Confirmation Receipts (`FR-024`), and persistent `sms_logs` audit trail (`FR-025`). |
+| **6. Sales & Receivables Analytics + 1-Click Export** | `FR-029` – `FR-031` | ✅ Complete | Live analytics dashboard showing today's revenue, 7-day sales trend chart, top-selling products chart, highest unpaid debtors, collection rate, inventory valuation, and 1-click CSV & PDF report exports (`sales`, `inventory`, `receivables`). |
+| **7. Increment 3 Completion Report** | — | ✅ Complete | Formal completion report generated using the official IT342 template and committed at [`docs/Increment-3-Completion-Report.pdf`](docs/Increment-3-Completion-Report.pdf). |
 
 ---
 

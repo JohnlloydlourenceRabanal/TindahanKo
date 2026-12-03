@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
@@ -42,13 +41,35 @@ export function Navbar() {
                 Dashboard
               </Link>
               <Link
+                to="/owner/inventory"
+                className={`nav-link ${currentPath === '/owner/inventory' ? 'active' : ''}`}
+              >
+                Inventory
+              </Link>
+              <Link
+                to="/owner/pos"
+                className={`nav-link ${currentPath === '/owner/pos' ? 'active' : ''}`}
+              >
+                POS
+              </Link>
+              <Link
+                to="/owner/ledger"
+                className={`nav-link ${currentPath === '/owner/ledger' ? 'active' : ''}`}
+              >
+                Utang Ledger
+              </Link>
+              <Link
+                to="/owner/analytics"
+                className={`nav-link ${currentPath === '/owner/analytics' ? 'active' : ''}`}
+              >
+                Reports & SMS
+              </Link>
+              <Link
                 to="/profile"
                 className={`nav-link ${currentPath === '/profile' ? 'active' : ''}`}
               >
-                Profile & Security
+                Profile
               </Link>
-              <span className="nav-link disabled" title="Available in Increment 3">Inventory</span>
-              <span className="nav-link disabled" title="Available in Increment 3">POS & Utang</span>
             </>
           ) : (
             <>
@@ -64,7 +85,6 @@ export function Navbar() {
               >
                 Profile & Security
               </Link>
-              <span className="nav-link disabled" title="Available in Increment 3">Pay Online</span>
             </>
           )}
         </nav>
