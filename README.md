@@ -7,8 +7,22 @@
 > **A Web-Based Inventory and Customer Credit Management System with SMS Reminders and Digital Payment Integration for Neighborhood Sari-Sari Stores**  
 > *Course:* IT342 - Systems Integration and Architecture 1  
 > *Author:* John Lloyd Lourence C. Rabanal  
-> *Submission:* Project Development Increment 3 (Core System Features: Inventory, POS, Utang Ledger, Customer Portal, SMS Notifications & Sales Analytics)  
-> *Branch:* `main` (Increments 1, 2 & 3 features, automated integration tests, documentation, and completion report consolidated)
+> *Submission:* Project Hardening – Core Feature and External Integrations (Increments 1, 2 & 3 Hardened)  
+> *Branch:* `main` (Consolidated via `develop` integration branch & feature/hardening/test Pull Requests)
+
+---
+
+## Project Hardening Deliverables & Verification Checklist
+All core features, account/security modules, and external system integrations have been hardened, verified with 17 automated JUnit 5 + MockMvc tests, and documented in [`docs/TindahanKo-Rabanal-JohnLloydLourence-G01-Hardening.pdf`](docs/TindahanKo-Rabanal-JohnLloydLourence-G01-Hardening.pdf):
+
+| Hardening Area | Status | Key Safeguards Implemented |
+|---|---|---|
+| **1. Previous Issues Resolved (`ISS-01`)** | ✅ Complete | Added live External Gateway Health & Fallback Diagnostics across backend and React UI (`/owner/analytics`, `/forgot-password`, `/owner/ledger`) so operators and users clearly distinguish live carrier/SMTP delivery from resilient audit fallback. |
+| **2. Validation & Error Handling** | ✅ Complete | Strict Jakarta Bean Validation (`@Valid`, `@NotBlank`, `@Size`, `@Email`, `@Pattern`, `@DecimalMin`, `@Min`, `@Max`) on all request DTOs; `@RestControllerAdvice` returning consistent stack-trace-free JSON for HTTP `400`, `401`, `403`, `404`, `409`, and `500`; dedicated React `404 Not Found` and `403 Access Denied` pages. |
+| **3. Security & Access Control** | ✅ Complete | Spring Security + `@PreAuthorize` backend RBAC; IDOR cross-user record ownership checks (`403 Forbidden` on `/api/user/{userId}/profile` and `/api/customer/portal/{customerId}`); BCrypt factor 10; automatic React logout & `/login?expired=1` redirect on expired JWTs; wildcard `*` CORS blocked; 100% DTO responses (no entity or password hash leakage). |
+| **4. Data Integrity & Pagination** | ✅ Complete | JPA & DB column constraints (`nullable`, `unique`, `length`), `@Transactional` ACID rollbacks on multi-step sales/payments, safe product archiving & debtor delete protection (`409 Conflict`), server-side pagination (`page`, `size`) on growing list endpoints (`products`, `customers`, `sales`, `sms/logs`), and React duplicate-submit locks + delete confirmations. |
+| **5. External Integration Resilience** | ✅ Complete | Explicit `5000ms` connect and read timeouts (`HttpClientConfig` + SMTP timeouts) on **1) Semaphore SMS API v4** and **2) Gmail SMTP / Resend REST Email API**; structured backend `logger.error` logging; non-crashing graceful fallbacks with clear user-facing messages. |
+| **6. Automated Backend Tests** | ✅ Complete | **17 passing JUnit 5 + Spring Boot Test + MockMvc tests** (`HardeningIntegrationTests` [12], `Increment3IntegrationTests` [4], `TindahankoBackendApplicationTests` [1]) covering valid flows, `400`, `401`, `403` RBAC & IDOR, `404`, `409`, pagination, and external SMS & Email failure simulation. |
 
 ---
 
@@ -157,6 +171,23 @@ VITE_API_BASE_URL=http://localhost:8080/api
    npm run dev
    ```
 4. Access the web app in your browser at: **`http://localhost:5173`**.
+
+### Running the Automated Backend Tests (JUnit 5 + MockMvc)
+All automated unit, integration, security (RBAC & IDOR), validation, pagination, and external-failure resilience tests run against an isolated in-memory H2 database (PostgreSQL compatibility mode) with zero external network dependencies required:
+
+1. Navigate to the `backend` directory:
+   ```bash
+   cd backend
+   ```
+2. Run the Maven test suite:
+   ```bash
+   # macOS / Linux / Git Bash
+   ./mvnw test
+
+   # Windows PowerShell / CMD
+   .\mvnw.cmd test
+   ```
+3. Expected output: **`Tests run: 17, Failures: 0, Errors: 0, Skipped: 0 — BUILD SUCCESS`**.
 
 ---
 
