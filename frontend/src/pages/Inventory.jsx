@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Navbar } from '../components/Navbar';
+import { PaginationBar } from '../components/PaginationBar';
 import { useAuth } from '../context/AuthContext';
 import { storeApi, formatPhp } from '../api/store';
 
@@ -34,10 +35,13 @@ export function Inventory() {
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
-  // Filters (FR-006)
+  // Filters & Pagination (FR-006)
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [page, setPage] = useState(0);
+  const [pageInfo, setPageInfo] = useState({ totalPages: 1, totalElements: 0 });
+  const [deletingId, setDeletingId] = useState(null);
 
   // Add / Edit Product Modal (FR-002, FR-003)
   const [showProductModal, setShowProductModal] = useState(false);
@@ -60,16 +64,26 @@ export function Inventory() {
         search,
         category: categoryFilter,
         status: statusFilter,
+        page,
+        size: 10,
       });
       setProducts(data.products || []);
       setCategories(data.categories || []);
       setSummary(data.summary || null);
+      setPageInfo({
+        totalPages: data.totalPages || 1,
+        totalElements: data.totalElements ?? (data.products ? data.products.length : 0),
+      });
     } catch (err) {
       setError(err.message || 'Failed to load product catalog.');
     } finally {
       setLoading(false);
     }
-  }, [token, search, categoryFilter, statusFilter]);
+  }, [token, search, categoryFilter, statusFilter, page]);
+
+  useEffect(() => {
+    setPage(0);
+  }, [search, categoryFilter, statusFilter]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -192,9 +206,11 @@ export function Inventory() {
   };
 
   const handleDeleteProduct = async (product) => {
+    if (deletingId) return;
     if (!window.confirm(`Remove "${product.productName}" from the active product catalog?`)) {
       return;
     }
+    setDeletingId(product.productId);
     try {
       setError('');
       const res = await storeApi.deleteProduct(token, product.productId);
@@ -202,6 +218,8 @@ export function Inventory() {
       await loadProducts();
     } catch (err) {
       setError(err.message || 'Failed to delete product.');
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -383,9 +401,10 @@ export function Inventory() {
                           <button
                             type="button"
                             className="btn btn-outline-danger btn-xs"
+                            disabled={deletingId === p.productId}
                             onClick={() => handleDeleteProduct(p)}
                           >
-                            Delete
+                            {deletingId === p.productId ? 'Removing...' : 'Delete'}
                           </button>
                         </div>
                       </td>
@@ -393,6 +412,13 @@ export function Inventory() {
                   ))}
                 </tbody>
               </table>
+              <PaginationBar
+                page={page}
+                totalPages={pageInfo.totalPages}
+                totalElements={pageInfo.totalElements}
+                label="products"
+                onPageChange={setPage}
+              />
             </div>
           )}
         </div>

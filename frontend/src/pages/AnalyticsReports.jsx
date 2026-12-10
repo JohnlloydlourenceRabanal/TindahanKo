@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Navbar } from '../components/Navbar';
+import { PaginationBar } from '../components/PaginationBar';
 import { useAuth } from '../context/AuthContext';
 import { storeApi, formatPhp, formatDate, formatDateTime } from '../api/store';
 
@@ -11,6 +12,7 @@ export function AnalyticsReports() {
   const [smsData, setSmsData] = useState(null);
   const [smsTypeFilter, setSmsTypeFilter] = useState('ALL');
   const [smsStatusFilter, setSmsStatusFilter] = useState('ALL');
+  const [smsPage, setSmsPage] = useState(0);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -22,7 +24,7 @@ export function AnalyticsReports() {
       setError('');
       const [analyticsRes, smsRes] = await Promise.all([
         storeApi.getAnalytics(token),
-        storeApi.listSmsLogs(token, { type: smsTypeFilter, status: smsStatusFilter }),
+        storeApi.listSmsLogs(token, { type: smsTypeFilter, status: smsStatusFilter, page: smsPage, size: 10 }),
       ]);
       setAnalytics(analyticsRes);
       setSmsData(smsRes);
@@ -31,7 +33,11 @@ export function AnalyticsReports() {
     } finally {
       setLoading(false);
     }
-  }, [token, smsTypeFilter, smsStatusFilter]);
+  }, [token, smsTypeFilter, smsStatusFilter, smsPage]);
+
+  useEffect(() => {
+    setSmsPage(0);
+  }, [smsTypeFilter, smsStatusFilter]);
 
   useEffect(() => {
     loadAll();
@@ -449,6 +455,13 @@ export function AnalyticsReports() {
                       ))}
                     </tbody>
                   </table>
+                  <PaginationBar
+                    page={smsPage}
+                    totalPages={smsData.totalPages || 1}
+                    totalElements={smsData.totalElements ?? smsData.logs.length}
+                    label="SMS logs"
+                    onPageChange={setSmsPage}
+                  />
                 </div>
               )}
             </div>
