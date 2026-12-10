@@ -239,14 +239,18 @@ export function ForgotPassword() {
                 <div style={{ marginTop: '4px', fontSize: '0.9rem' }}>
                   {method === 'email' ? (
                     <div>
-                      ✉️ Verification code sent to your Gmail (<strong>{successInfo?.maskedEmail}</strong>). Please check your inbox or spam!
+                      {successInfo?.liveEmailSent ? (
+                        <span>✉️ Verification code sent to your Gmail (<strong>{successInfo?.maskedEmail}</strong>). Please check your inbox or spam!</span>
+                      ) : (
+                        <span>✉️ External email service is in fallback mode — verification code for <strong>{successInfo?.maskedEmail}</strong> was safely generated via server fallback.</span>
+                      )}
                     </div>
                   ) : (
                     <div>
                       {successInfo?.liveSmsSent ? (
                         <span>📱 Real SMS dispatched via Semaphore to <strong>{successInfo?.maskedMobile}</strong>.</span>
                       ) : (
-                        <span>📱 Verification code dispatched via SMS to <strong>{successInfo?.maskedMobile}</strong>.</span>
+                        <span>📱 External SMS gateway is in fallback mode — verification code for <strong>{successInfo?.maskedMobile}</strong> was safely generated via server fallback.</span>
                       )}
                     </div>
                   )}

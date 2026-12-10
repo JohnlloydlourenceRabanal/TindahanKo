@@ -1,7 +1,9 @@
 package com.tindahanko.service;
 
+import com.tindahanko.config.HttpClientConfig;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -24,34 +26,44 @@ public class SemaphoreService {
     @Value("${semaphore.sender.name:${SEMAPHORE_SENDER_NAME:}}")
     private String senderName;
 
-    private final RestTemplate restTemplate;
+    private RestTemplate restTemplate;
 
     public SemaphoreService() {
-        this.restTemplate = new RestTemplate();
+        this.restTemplate = HttpClientConfig.buildTimeoutBoundedRestTemplate(5000, 5000);
     }
 
-    public SemaphoreService(RestTemplate restTemplate) {
+    @Autowired
+    public SemaphoreService(RestTemplate externalApiRestTemplate) {
+        this.restTemplate = externalApiRestTemplate;
+    }
+
+    public void setRestTemplate(RestTemplate restTemplate) {
         this.restTemplate = restTemplate;
+    }
+
+    public void setApiKey(String apiKey) {
+        this.apiKey = apiKey;
     }
 
     /**
      * Checks if a live Semaphore API key is configured.
      */
     public boolean isLiveConfigured() {
-        return apiKey != null 
-                && !apiKey.trim().isEmpty() 
+        return apiKey != null
+                && !apiKey.trim().isEmpty()
                 && !apiKey.trim().equalsIgnoreCase("your_semaphore_api_key_here")
                 && !apiKey.trim().equalsIgnoreCase("your_semaphore_api_key");
     }
 
     /**
-     * Result of an SMS dispatch attempt via Semaphore API or local simulation fallback.
+     * Result of an SMS dispatch attempt via Semaphore API or resilient fallback.
      */
     public record SmsDispatchResult(String status, String providerResponse) {}
 
     /**
      * Generic SMS dispatch used by Feature 5 (Utang Alert, Due Reminder, Low Stock Alert, Payment Receipt).
-     * Dispatches live via Semaphore API v4 when configured, or logs cleanly to server console as SIMULATED fallback.
+     * Enforces connect/read timeouts via externalApiRestTemplate, logs external errors, and degrades gracefully
+     * without crashing store operations if Semaphore is slow or unreachable.
      */
     public SmsDispatchResult dispatchSms(String mobileNumber, String messageText) {
         String cleanNumber = mobileNumber.trim().replaceAll("[\\s\\-\\(\\)]", "");
@@ -82,33 +94,27 @@ public class SemaphoreService {
                 logger.info("[SEMAPHORE API] SMS dispatched to {}: {}", cleanNumber, response.getStatusCode());
                 return new SmsDispatchResult("SENT", body);
             } catch (Exception e) {
-                String err = e.getMessage() != null ? e.getMessage() : "Unknown Semaphore error";
-                if (err.length() > 450) {
-                    err = err.substring(0, 450);
+                String err = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+                if (err.length() > 420) {
+                    err = err.substring(0, 420);
                 }
-                logger.warn("[SEMAPHORE API FALLBACK] Live SMS failed for {}: {}", cleanNumber, err);
-                System.out.println("\n[TindahanKo SMS Fallback -> " + cleanNumber + "]: " + messageText + " (" + err + ")\n");
-                return new SmsDispatchResult("SIMULATED", "Fallback console log: " + err);
+                logger.error("[EXTERNAL API ERROR - SEMAPHORE SMS] Outbound SMS to {} failed ({}): {}",
+                        cleanNumber, e.getClass().getSimpleName(), err);
+                return new SmsDispatchResult(
+                        "FAILED",
+                        "SMS gateway temporarily unavailable (" + err + "); notification logged for fallback."
+                );
             }
         } else {
             logger.info("[TindahanKo SMS SIMULATED -> {}]: {}", cleanNumber, messageText);
-            System.out.println("\n[TindahanKo SMS Simulated -> " + cleanNumber + "]: " + messageText + "\n");
             return new SmsDispatchResult("SIMULATED", "Logged to server console (SEMAPHORE_API_KEY not configured)");
         }
     }
 
     /**
-     * Sends password reset verification code via Semaphore SMS API.
-     * If live API key is missing, logs cleanly to the server console.
-     *
-     * @param mobileNumber Philippine mobile number (e.g., 09171234567 or +639171234567)
-     * @param recipientName Full name of the recipient
-     * @param verificationCode The generated token (e.g., TK-XXXXXXXX)
-     * @param expiryMinutes Validity window in minutes
-     * @return true if sent via live Semaphore API, false if simulated in server console
+     * Sends password reset verification code via Semaphore SMS API with graceful fallback on timeout or error.
      */
     public boolean sendVerificationSms(String mobileNumber, String recipientName, String verificationCode, int expiryMinutes) {
-        // Clean mobile number format for Semaphore (e.g. 09171234567)
         String cleanNumber = mobileNumber.trim().replaceAll("[\\s\\-\\(\\)]", "");
         if (cleanNumber.startsWith("+63")) {
             cleanNumber = "0" + cleanNumber.substring(3);
@@ -130,7 +136,6 @@ public class SemaphoreService {
                 formData.add("apikey", apiKey.trim());
                 formData.add("number", cleanNumber);
                 formData.add("message", smsText);
-                // Only add custom sendername if explicitly set and not the default
                 if (senderName != null && !senderName.trim().isEmpty() && !senderName.trim().equalsIgnoreCase("SEMAPHORE")) {
                     formData.add("sendername", senderName.trim());
                 }
@@ -138,40 +143,31 @@ public class SemaphoreService {
                 HttpEntity<MultiValueMap<String, String>> requestEntity = new HttpEntity<>(formData, headers);
                 ResponseEntity<String> response = restTemplate.postForEntity(SEMAPHORE_API_URL, requestEntity, String.class);
 
-                logger.info("[SEMAPHORE API] SMS successfully dispatched to {}! Response status: {}, Body: {}", 
-                        cleanNumber, response.getStatusCode(), response.getBody());
-
-                System.out.println("\n================================================================================");
-                System.out.println("[SEMAPHORE API - LIVE SMS SENT TO CARRIER]");
-                System.out.println("  Recipient Phone  : " + cleanNumber);
-                System.out.println("  Recipient Name   : " + recipientName);
-                System.out.println("  Verification Code: " + verificationCode);
-                System.out.println("  Status           : Sent via api.semaphore.co");
-                System.out.println("================================================================================\n");
-
+                logger.info("[SEMAPHORE API] Verification SMS dispatched to {}! Status: {}", cleanNumber, response.getStatusCode());
                 return true;
             } catch (Exception e) {
-                logger.error("[SEMAPHORE API ERROR] Failed to send SMS to {}: {}", cleanNumber, e.getMessage());
-                // Fall back to server console logging if Semaphore network or credit fails
-                logSimulatedSms(cleanNumber, recipientName, verificationCode, expiryMinutes, "SEMAPHORE API CALL FAILED (" + e.getMessage() + ")");
+                logger.error("[EXTERNAL API ERROR - SEMAPHORE SMS] Verification SMS to {} failed ({}): {}",
+                        cleanNumber, e.getClass().getSimpleName(), e.getMessage());
+                logSimulatedSms(cleanNumber, recipientName, verificationCode, expiryMinutes,
+                        "SEMAPHORE API CALL FAILED (" + e.getMessage() + ")");
                 return false;
             }
         } else {
-            // Live key not yet configured in .env -> log simulated SMS
             logSimulatedSms(cleanNumber, recipientName, verificationCode, expiryMinutes, "SEMAPHORE_API_KEY not configured in .env");
             return false;
         }
     }
 
     private void logSimulatedSms(String number, String name, String code, int expiryMinutes, String reason) {
+        logger.info("[TINDANDANKO SMS FALLBACK] Phone: {}, Recipient: {}, Validity: {}m, Mode: {}",
+                number, name, expiryMinutes, reason);
         System.out.println("\n================================================================================");
-        System.out.println("[TINDANDANKO SMS DISPATCH - SEMAPHORE GATEWAY READY]");
+        System.out.println("[TINDANDANKO SMS DISPATCH - SEMAPHORE GATEWAY FALLBACK]");
         System.out.println("  Recipient Phone  : " + number);
         System.out.println("  Recipient Name   : " + name);
         System.out.println("  Verification Code: " + code);
         System.out.println("  Validity Period  : " + expiryMinutes + " minutes (Single-use)");
-        System.out.println("  Dispatch Mode    : Local Server Console (" + reason + ")");
-        System.out.println("  Live SMS Tip     : Add your SEMAPHORE_API_KEY in backend/.env to receive real SMS on your phone.");
+        System.out.println("  Dispatch Mode    : Local Server Fallback (" + reason + ")");
         System.out.println("================================================================================\n");
     }
 }

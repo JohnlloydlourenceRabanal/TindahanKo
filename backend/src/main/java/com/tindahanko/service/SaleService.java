@@ -163,14 +163,23 @@ public class SaleService {
             ledgerEntryRepository.save(ledgerEntry);
 
             SmsLog utangSms = smsNotificationService.sendUtangPurchaseAlert(updatedCustomer, totalAmount);
-            alertsTriggered.add("Utang SMS alert (" + utangSms.getDeliveryStatus().name() + ") sent to " + updatedCustomer.getMobileNumber());
+            if (utangSms.getDeliveryStatus() == SmsDeliveryStatus.FAILED) {
+                alertsTriggered.add("SMS gateway temporarily unavailable — utang sale saved safely and alert logged for fallback (" + updatedCustomer.getMobileNumber() + ")");
+            } else {
+                alertsTriggered.add("Utang SMS alert (" + utangSms.getDeliveryStatus().name() + ") sent to " + updatedCustomer.getMobileNumber());
+            }
         }
 
         // FR-023: Send Low Stock SMS alerts for any products at or below reorder threshold
         for (Product lowProd : lowStockTriggered) {
             SmsLog lowSms = smsNotificationService.sendLowStockAlert(lowProd);
-            alertsTriggered.add("Low stock SMS alert (" + lowSms.getDeliveryStatus().name() + ") triggered for " + lowProd.getProductName()
-                    + " (" + lowProd.getStockQty() + " left)");
+            if (lowSms.getDeliveryStatus() == SmsDeliveryStatus.FAILED) {
+                alertsTriggered.add("SMS gateway temporarily unavailable — low stock warning logged safely for " + lowProd.getProductName()
+                        + " (" + lowProd.getStockQty() + " left)");
+            } else {
+                alertsTriggered.add("Low stock SMS alert (" + lowSms.getDeliveryStatus().name() + ") triggered for " + lowProd.getProductName()
+                        + " (" + lowProd.getStockQty() + " left)");
+            }
         }
 
         SaleTransactionResponse response = SaleTransactionResponse.fromEntity(savedTx);
