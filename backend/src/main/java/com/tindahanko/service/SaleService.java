@@ -4,7 +4,9 @@ import com.tindahanko.dto.CreateSaleRequest;
 import com.tindahanko.dto.SaleItemRequest;
 import com.tindahanko.dto.SaleTransactionResponse;
 import com.tindahanko.entity.*;
+import com.tindahanko.exception.ResourceNotFoundException;
 import com.tindahanko.repository.*;
+import com.tindahanko.util.PaginationUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -56,7 +58,7 @@ public class SaleService {
                 throw new IllegalArgumentException("A registered customer must be selected for a Credit (Utang) sale.");
             }
             customer = customerRepository.findById(request.getCustomerId())
-                    .orElseThrow(() -> new IllegalArgumentException("Selected customer not found."));
+                    .orElseThrow(() -> new ResourceNotFoundException("Selected customer not found with ID: " + request.getCustomerId()));
         } else if (request.getCustomerId() != null) {
             customer = customerRepository.findById(request.getCustomerId()).orElse(null);
         }
@@ -85,7 +87,7 @@ public class SaleService {
             int qty = entry.getValue();
 
             Product product = productRepository.findById(productId)
-                    .orElseThrow(() -> new IllegalArgumentException("Product not found with ID: " + productId));
+                    .orElseThrow(() -> new ResourceNotFoundException("Product not found with ID: " + productId));
 
             if (!Boolean.TRUE.equals(product.getActive())) {
                 throw new IllegalArgumentException("Product '" + product.getProductName() + "' is archived and cannot be sold.");
@@ -161,14 +163,23 @@ public class SaleService {
             ledgerEntryRepository.save(ledgerEntry);
 
             SmsLog utangSms = smsNotificationService.sendUtangPurchaseAlert(updatedCustomer, totalAmount);
-            alertsTriggered.add("Utang SMS alert (" + utangSms.getDeliveryStatus().name() + ") sent to " + updatedCustomer.getMobileNumber());
+            if (utangSms.getDeliveryStatus() == SmsDeliveryStatus.FAILED) {
+                alertsTriggered.add("SMS gateway temporarily unavailable — utang sale saved safely and alert logged for fallback (" + updatedCustomer.getMobileNumber() + ")");
+            } else {
+                alertsTriggered.add("Utang SMS alert (" + utangSms.getDeliveryStatus().name() + ") sent to " + updatedCustomer.getMobileNumber());
+            }
         }
 
         // FR-023: Send Low Stock SMS alerts for any products at or below reorder threshold
         for (Product lowProd : lowStockTriggered) {
             SmsLog lowSms = smsNotificationService.sendLowStockAlert(lowProd);
-            alertsTriggered.add("Low stock SMS alert (" + lowSms.getDeliveryStatus().name() + ") triggered for " + lowProd.getProductName()
-                    + " (" + lowProd.getStockQty() + " left)");
+            if (lowSms.getDeliveryStatus() == SmsDeliveryStatus.FAILED) {
+                alertsTriggered.add("SMS gateway temporarily unavailable — low stock warning logged safely for " + lowProd.getProductName()
+                        + " (" + lowProd.getStockQty() + " left)");
+            } else {
+                alertsTriggered.add("Low stock SMS alert (" + lowSms.getDeliveryStatus().name() + ") triggered for " + lowProd.getProductName()
+                        + " (" + lowProd.getStockQty() + " left)");
+            }
         }
 
         SaleTransactionResponse response = SaleTransactionResponse.fromEntity(savedTx);
@@ -190,9 +201,18 @@ public class SaleService {
     }
 
     @Transactional(readOnly = true)
+    public Map<String, Object> listSalesPaginated(String saleTypeFilter, Long customerId, int page, int size) {
+        List<SaleTransactionResponse> filtered = listSales(saleTypeFilter, customerId);
+        Map<String, Object> result = new HashMap<>();
+        List<SaleTransactionResponse> pagedSales = PaginationUtils.paginate(filtered, page, size, result);
+        result.put("sales", pagedSales);
+        return result;
+    }
+
+    @Transactional(readOnly = true)
     public SaleTransactionResponse getSaleById(Long transactionId) {
         SaleTransaction tx = saleTransactionRepository.findById(transactionId)
-                .orElseThrow(() -> new IllegalArgumentException("Sale transaction not found with ID: " + transactionId));
+                .orElseThrow(() -> new ResourceNotFoundException("Sale transaction not found with ID: " + transactionId));
         return SaleTransactionResponse.fromEntity(tx);
     }
 }

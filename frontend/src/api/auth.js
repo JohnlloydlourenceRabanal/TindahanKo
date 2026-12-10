@@ -1,8 +1,11 @@
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api';
 
-async function handleResponse(response) {
+async function handleResponse(response, { isAuthRequest = false } = {}) {
   const data = await response.json().catch(() => null);
   if (!response.ok) {
+    if (response.status === 401 && !isAuthRequest && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('tindahanko:session-expired'));
+    }
     const errorMsg = data?.message || (data?.fieldErrors ? Object.values(data.fieldErrors).join(', ') : 'An unexpected error occurred');
     const error = new Error(errorMsg);
     error.status = response.status;
@@ -19,7 +22,7 @@ export const authApi = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(userData),
     });
-    return handleResponse(response);
+    return handleResponse(response, { isAuthRequest: true });
   },
 
   async login(credentials) {
@@ -28,7 +31,7 @@ export const authApi = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(credentials),
     });
-    return handleResponse(response);
+    return handleResponse(response, { isAuthRequest: true });
   },
 
   async getCurrentUser(token) {

@@ -11,7 +11,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/owner/sales")
@@ -33,10 +33,12 @@ public class SaleController {
     }
 
     @GetMapping
-    public ResponseEntity<List<SaleTransactionResponse>> listSales(
+    public ResponseEntity<Map<String, Object>> listSales(
             @RequestParam(required = false) String type,
-            @RequestParam(required = false) Long customerId) {
-        return ResponseEntity.ok(saleService.listSales(type, customerId));
+            @RequestParam(required = false) Long customerId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok(saleService.listSalesPaginated(type, customerId, page, size));
     }
 
     @GetMapping("/{id}")

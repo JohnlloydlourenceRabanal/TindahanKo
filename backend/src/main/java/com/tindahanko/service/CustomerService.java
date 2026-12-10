@@ -2,8 +2,12 @@ package com.tindahanko.service;
 
 import com.tindahanko.dto.*;
 import com.tindahanko.entity.*;
+import com.tindahanko.exception.ResourceConflictException;
+import com.tindahanko.exception.ResourceNotFoundException;
 import com.tindahanko.repository.*;
+import com.tindahanko.util.PaginationUtils;
 import com.tindahanko.util.PhoneUtils;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,6 +43,11 @@ public class CustomerService {
 
     @Transactional(readOnly = true)
     public Map<String, Object> listCustomers(String search, String filter) {
+        return listCustomers(search, filter, 0, 50);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> listCustomers(String search, String filter, int page, int size) {
         List<Customer> all = customerRepository.findAllByOrderByFullNameAsc();
         String cleanSearch = search != null ? search.trim().toLowerCase() : "";
         String cleanFilter = filter != null ? filter.trim().toUpperCase() : "ALL";
@@ -65,7 +74,8 @@ public class CustomerService {
         long overdueCount = all.stream().filter(Customer::isOverdue).count();
 
         Map<String, Object> result = new HashMap<>();
-        result.put("customers", responses);
+        List<CustomerResponse> pagedCustomers = PaginationUtils.paginate(responses, page, size, result);
+        result.put("customers", pagedCustomers);
         result.put("summary", Map.of(
                 "totalCustomers", all.size(),
                 "activeDebtorsCount", activeDebtors,
@@ -85,7 +95,7 @@ public class CustomerService {
     public CustomerResponse createCustomer(CustomerRequest request) {
         String normalizedMobile = PhoneUtils.normalizePhilippineMobile(request.getMobileNumber());
         if (customerRepository.existsByMobileNumber(normalizedMobile)) {
-            throw new IllegalArgumentException("A customer with mobile number '" + normalizedMobile + "' is already registered.");
+            throw new ResourceConflictException("A customer with mobile number '" + normalizedMobile + "' is already registered.");
         }
 
         Customer customer = new Customer(
@@ -105,7 +115,7 @@ public class CustomerService {
         String normalizedMobile = PhoneUtils.normalizePhilippineMobile(request.getMobileNumber());
 
         if (customerRepository.existsByMobileNumberAndCustomerIdNot(normalizedMobile, customerId)) {
-            throw new IllegalArgumentException("Mobile number '" + normalizedMobile + "' is already assigned to another customer.");
+            throw new ResourceConflictException("Mobile number '" + normalizedMobile + "' is already assigned to another customer.");
         }
 
         customer.setFullName(request.getFullName().trim());
@@ -122,7 +132,7 @@ public class CustomerService {
     public Map<String, Object> deleteCustomer(Long customerId) {
         Customer customer = findCustomer(customerId);
         if (customer.getCurrentBalance().compareTo(BigDecimal.ZERO) > 0) {
-            throw new IllegalArgumentException(String.format(
+            throw new ResourceConflictException(String.format(
                     "Cannot delete %s while there is an unpaid utang balance of PHP %.2f.",
                     customer.getFullName(), customer.getCurrentBalance()
             ));
@@ -131,7 +141,7 @@ public class CustomerService {
                 || paymentRepository.existsByCustomerCustomerId(customerId)
                 || ledgerEntryRepository.existsByCustomerCustomerId(customerId)
                 || smsLogRepository.existsByCustomerCustomerId(customerId)) {
-            throw new IllegalArgumentException("Cannot delete customer '" + customer.getFullName()
+            throw new ResourceConflictException("Cannot delete customer '" + customer.getFullName()
                     + "' because they have recorded sales, payments, or SMS history in the ledger.");
         }
         customerRepository.delete(customer);
@@ -151,7 +161,7 @@ public class CustomerService {
     public CustomerLedgerResponse getCustomerPortalByMobile(String rawMobile) {
         String normalized = PhoneUtils.normalizePhilippineMobile(rawMobile);
         Customer customer = customerRepository.findByMobileNumber(normalized)
-                .orElseThrow(() -> new IllegalArgumentException(
+                .orElseThrow(() -> new ResourceNotFoundException(
                         "No utang ledger profile found for mobile number " + normalized + ". Please ask the Store Owner to register your profile."
                 ));
         return buildLedgerResponse(customer);
@@ -169,6 +179,16 @@ public class CustomerService {
         } catch (IllegalArgumentException e) {
             return Optional.empty();
         }
+    }
+
+    @Transactional(readOnly = true)
+    public CustomerLedgerResponse getAuthenticatedCustomerPortalById(User user, Long customerId) {
+        Customer targetCustomer = findCustomer(customerId);
+        String userMobile = PhoneUtils.normalizePhilippineMobile(user.getMobileNumber());
+        if (!targetCustomer.getMobileNumber().equals(userMobile)) {
+            throw new AccessDeniedException("Access denied: You cannot access another customer's utang ledger record.");
+        }
+        return buildLedgerResponse(targetCustomer);
     }
 
     /**
@@ -308,6 +328,6 @@ public class CustomerService {
 
     private Customer findCustomer(Long customerId) {
         return customerRepository.findById(customerId)
-                .orElseThrow(() -> new IllegalArgumentException("Customer not found with ID: " + customerId));
+                .orElseThrow(() -> new ResourceNotFoundException("Customer not found with ID: " + customerId));
     }
 }

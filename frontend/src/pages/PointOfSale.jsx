@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Navbar } from '../components/Navbar';
+import { PaginationBar } from '../components/PaginationBar';
 import { useAuth } from '../context/AuthContext';
 import { storeApi, formatPhp, formatDateTime, formatDate } from '../api/store';
 
@@ -30,26 +31,37 @@ export function PointOfSale() {
   // Completed Receipt Modal
   const [receipt, setReceipt] = useState(null);
 
-  // Sales History filter
+  // Sales History filter & pagination
   const [historyTypeFilter, setHistoryTypeFilter] = useState('ALL');
+  const [historyPage, setHistoryPage] = useState(0);
+  const [historyPageInfo, setHistoryPageInfo] = useState({ totalPages: 1, totalElements: 0 });
 
   const loadData = useCallback(async () => {
     try {
       setError('');
       const [prodRes, custRes, salesRes] = await Promise.all([
-        storeApi.listProducts(token),
-        storeApi.listCustomers(token),
-        storeApi.listSales(token),
+        storeApi.listProducts(token, { page: 0, size: 100 }),
+        storeApi.listCustomers(token, { page: 0, size: 100 }),
+        storeApi.listSales(token, { type: historyTypeFilter, page: historyPage, size: 10 }),
       ]);
       setProducts(prodRes.products || []);
       setCustomers(custRes.customers || []);
-      setSalesHistory(salesRes || []);
+      const salesList = Array.isArray(salesRes) ? salesRes : salesRes.sales || [];
+      setSalesHistory(salesList);
+      setHistoryPageInfo({
+        totalPages: salesRes.totalPages || 1,
+        totalElements: salesRes.totalElements ?? salesList.length,
+      });
     } catch (err) {
       setError(err.message || 'Failed to load Point of Sale data.');
     } finally {
       setLoading(false);
     }
-  }, [token]);
+  }, [token, historyTypeFilter, historyPage]);
+
+  useEffect(() => {
+    setHistoryPage(0);
+  }, [historyTypeFilter]);
 
   useEffect(() => {
     loadData();
@@ -511,6 +523,13 @@ export function PointOfSale() {
                     ))}
                   </tbody>
                 </table>
+                <PaginationBar
+                  page={historyPage}
+                  totalPages={historyPageInfo.totalPages}
+                  totalElements={historyPageInfo.totalElements}
+                  label="transactions"
+                  onPageChange={setHistoryPage}
+                />
               </div>
             )}
           </div>

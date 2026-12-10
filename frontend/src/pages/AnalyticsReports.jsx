@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Navbar } from '../components/Navbar';
+import { PaginationBar } from '../components/PaginationBar';
 import { useAuth } from '../context/AuthContext';
 import { storeApi, formatPhp, formatDate, formatDateTime } from '../api/store';
 
@@ -11,6 +12,7 @@ export function AnalyticsReports() {
   const [smsData, setSmsData] = useState(null);
   const [smsTypeFilter, setSmsTypeFilter] = useState('ALL');
   const [smsStatusFilter, setSmsStatusFilter] = useState('ALL');
+  const [smsPage, setSmsPage] = useState(0);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -22,7 +24,7 @@ export function AnalyticsReports() {
       setError('');
       const [analyticsRes, smsRes] = await Promise.all([
         storeApi.getAnalytics(token),
-        storeApi.listSmsLogs(token, { type: smsTypeFilter, status: smsStatusFilter }),
+        storeApi.listSmsLogs(token, { type: smsTypeFilter, status: smsStatusFilter, page: smsPage, size: 10 }),
       ]);
       setAnalytics(analyticsRes);
       setSmsData(smsRes);
@@ -31,7 +33,11 @@ export function AnalyticsReports() {
     } finally {
       setLoading(false);
     }
-  }, [token, smsTypeFilter, smsStatusFilter]);
+  }, [token, smsTypeFilter, smsStatusFilter, smsPage]);
+
+  useEffect(() => {
+    setSmsPage(0);
+  }, [smsTypeFilter, smsStatusFilter]);
 
   useEffect(() => {
     loadAll();
@@ -348,13 +354,19 @@ export function AnalyticsReports() {
             <div className="section-card">
               <div className="page-header-row" style={{ marginBottom: '14px' }}>
                 <div>
-                  <h3>Semaphore SMS Dispatch Controls</h3>
+                  <h3>Semaphore SMS & External Gateway Status</h3>
                   <p className="dashboard-subtext">
-                    Gateway Mode:{' '}
+                    SMS Gateway:{' '}
                     <strong>
                       {smsData?.semaphoreLiveConfigured
-                        ? 'Live Semaphore API v4 Configured'
-                        : 'Console Simulation Fallback (add SEMAPHORE_API_KEY in backend/.env for live carrier SMS)'}
+                        ? 'Live Semaphore API v4 Active'
+                        : 'Resilient Audit Fallback Active (Persisted in sms_logs)'}
+                    </strong>
+                    {' • '}Email Gateway:{' '}
+                    <strong>
+                      {smsData?.emailLiveConfigured
+                        ? 'Live Gmail SMTP / Resend Active'
+                        : 'Console Audit Fallback Active'}
                     </strong>
                   </p>
                 </div>
@@ -443,6 +455,13 @@ export function AnalyticsReports() {
                       ))}
                     </tbody>
                   </table>
+                  <PaginationBar
+                    page={smsPage}
+                    totalPages={smsData.totalPages || 1}
+                    totalElements={smsData.totalElements ?? smsData.logs.length}
+                    label="SMS logs"
+                    onPageChange={setSmsPage}
+                  />
                 </div>
               )}
             </div>

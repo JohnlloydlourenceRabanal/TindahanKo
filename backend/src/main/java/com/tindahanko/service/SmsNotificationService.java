@@ -6,6 +6,7 @@ import com.tindahanko.repository.CustomerRepository;
 import com.tindahanko.repository.ProductRepository;
 import com.tindahanko.repository.SmsLogRepository;
 import com.tindahanko.repository.UserRepository;
+import com.tindahanko.util.PaginationUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +25,7 @@ public class SmsNotificationService {
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("MMM dd, yyyy");
 
     private final SemaphoreService semaphoreService;
+    private final EmailService emailService;
     private final SmsLogRepository smsLogRepository;
     private final UserRepository userRepository;
     private final CustomerRepository customerRepository;
@@ -33,11 +35,13 @@ public class SmsNotificationService {
     private String allowedOrigins;
 
     public SmsNotificationService(SemaphoreService semaphoreService,
+                                  EmailService emailService,
                                   SmsLogRepository smsLogRepository,
                                   UserRepository userRepository,
                                   CustomerRepository customerRepository,
                                   ProductRepository productRepository) {
         this.semaphoreService = semaphoreService;
+        this.emailService = emailService;
         this.smsLogRepository = smsLogRepository;
         this.userRepository = userRepository;
         this.customerRepository = customerRepository;
@@ -171,6 +175,11 @@ public class SmsNotificationService {
      */
     @Transactional(readOnly = true)
     public Map<String, Object> getSmsLogs(String typeFilter, String statusFilter) {
+        return getSmsLogs(typeFilter, statusFilter, 0, 50);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> getSmsLogs(String typeFilter, String statusFilter, int page, int size) {
         List<SmsLog> allLogs = smsLogRepository.findAllByOrderBySentAtDescSmsIdDesc();
 
         List<SmsLogResponse> filtered = allLogs.stream()
@@ -186,8 +195,13 @@ public class SmsNotificationService {
         long failedCount = allLogs.stream().filter(l -> l.getDeliveryStatus() == SmsDeliveryStatus.FAILED).count();
 
         Map<String, Object> res = new HashMap<>();
-        res.put("logs", filtered);
+        List<SmsLogResponse> pagedLogs = PaginationUtils.paginate(filtered, page, size, res);
+        res.put("logs", pagedLogs);
         res.put("semaphoreLiveConfigured", semaphoreService.isLiveConfigured());
+        res.put("emailLiveConfigured", emailService.isLiveConfigured());
+        res.put("gatewayModeDescription", semaphoreService.isLiveConfigured()
+                ? "Live Semaphore SMS API v4 Enabled (with resilient automatic fallback)"
+                : "Resilient Local Audit Fallback Active (all SMS notifications safely persisted to sms_logs)");
         res.put("summary", Map.of(
                 "total", allLogs.size(),
                 "sent", sentCount,

@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Navbar } from '../components/Navbar';
+import { PaginationBar } from '../components/PaginationBar';
 import { useAuth } from '../context/AuthContext';
 import { storeApi, formatPhp, formatDate, formatDateTime } from '../api/store';
 
@@ -22,9 +23,12 @@ export function CustomerLedger() {
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
-  // Search & Filter
+  // Search, Filter & Pagination
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('ALL');
+  const [page, setPage] = useState(0);
+  const [pageInfo, setPageInfo] = useState({ totalPages: 1, totalElements: 0 });
+  const [busyActionId, setBusyActionId] = useState('');
 
   // Add / Edit Customer Modal (FR-012, FR-016)
   const [showCustomerModal, setShowCustomerModal] = useState(false);
@@ -47,15 +51,23 @@ export function CustomerLedger() {
   const loadCustomers = useCallback(async () => {
     try {
       setError('');
-      const data = await storeApi.listCustomers(token, { search, filter });
+      const data = await storeApi.listCustomers(token, { search, filter, page, size: 10 });
       setCustomers(data.customers || []);
       setSummary(data.summary || null);
+      setPageInfo({
+        totalPages: data.totalPages || 1,
+        totalElements: data.totalElements ?? (data.customers ? data.customers.length : 0),
+      });
     } catch (err) {
       setError(err.message || 'Failed to load customer utang ledger.');
     } finally {
       setLoading(false);
     }
-  }, [token, search, filter]);
+  }, [token, search, filter, page]);
+
+  useEffect(() => {
+    setPage(0);
+  }, [search, filter]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -187,19 +199,33 @@ export function CustomerLedger() {
   };
 
   const handleSendReminder = async (customer) => {
+    const lockKey = `remind-${customer.customerId}`;
+    if (busyActionId) return;
+    setBusyActionId(lockKey);
     try {
       setError('');
       const log = await storeApi.sendCustomerReminder(token, customer.customerId);
-      setSuccessMsg(
-        `SMS payment reminder (${log.deliveryStatus}) sent to ${customer.fullName} (${customer.mobileNumber}).`
-      );
+      if (log.deliveryStatus === 'FAILED') {
+        setSuccessMsg(
+          `External SMS gateway is temporarily unavailable — reminder for ${customer.fullName} (${customer.mobileNumber}) was safely logged in SMS Audit Logs for fallback.`
+        );
+      } else {
+        setSuccessMsg(
+          `SMS payment reminder (${log.deliveryStatus}) sent to ${customer.fullName} (${customer.mobileNumber}).`
+        );
+      }
     } catch (err) {
       setError(err.message || 'Failed to send SMS reminder.');
+    } finally {
+      setBusyActionId('');
     }
   };
 
   const handleDeleteCustomer = async (customer) => {
+    const lockKey = `delete-${customer.customerId}`;
+    if (busyActionId) return;
     if (!window.confirm(`Delete customer profile "${customer.fullName}"?`)) return;
+    setBusyActionId(lockKey);
     try {
       setError('');
       const res = await storeApi.deleteCustomer(token, customer.customerId);
@@ -207,6 +233,8 @@ export function CustomerLedger() {
       await loadCustomers();
     } catch (err) {
       setError(err.message || 'Failed to delete customer.');
+    } finally {
+      setBusyActionId('');
     }
   };
 
@@ -368,11 +396,11 @@ export function CustomerLedger() {
                           <button
                             type="button"
                             className="btn btn-secondary btn-xs"
-                            disabled={Number(c.currentBalance) <= 0}
+                            disabled={Number(c.currentBalance) <= 0 || busyActionId === `remind-${c.customerId}`}
                             onClick={() => handleSendReminder(c)}
                             title="Send SMS Due Date Reminder"
                           >
-                            📱 Remind
+                            {busyActionId === `remind-${c.customerId}` ? 'Sending...' : '📱 Remind'}
                           </button>
                           <button
                             type="button"
@@ -384,9 +412,10 @@ export function CustomerLedger() {
                           <button
                             type="button"
                             className="btn btn-outline-danger btn-xs"
+                            disabled={busyActionId === `delete-${c.customerId}`}
                             onClick={() => handleDeleteCustomer(c)}
                           >
-                            Delete
+                            {busyActionId === `delete-${c.customerId}` ? 'Deleting...' : 'Delete'}
                           </button>
                         </div>
                       </td>
@@ -394,6 +423,13 @@ export function CustomerLedger() {
                   ))}
                 </tbody>
               </table>
+              <PaginationBar
+                page={page}
+                totalPages={pageInfo.totalPages}
+                totalElements={pageInfo.totalElements}
+                label="customers"
+                onPageChange={setPage}
+              />
             </div>
           )}
         </div>
