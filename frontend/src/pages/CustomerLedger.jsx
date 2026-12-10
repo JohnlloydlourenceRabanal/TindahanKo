@@ -205,9 +205,15 @@ export function CustomerLedger() {
     try {
       setError('');
       const log = await storeApi.sendCustomerReminder(token, customer.customerId);
-      setSuccessMsg(
-        `SMS payment reminder (${log.deliveryStatus}) sent to ${customer.fullName} (${customer.mobileNumber}).`
-      );
+      if (log.deliveryStatus === 'FAILED') {
+        setSuccessMsg(
+          `External SMS gateway is temporarily unavailable — reminder for ${customer.fullName} (${customer.mobileNumber}) was safely logged in SMS Audit Logs for fallback.`
+        );
+      } else {
+        setSuccessMsg(
+          `SMS payment reminder (${log.deliveryStatus}) sent to ${customer.fullName} (${customer.mobileNumber}).`
+        );
+      }
     } catch (err) {
       setError(err.message || 'Failed to send SMS reminder.');
     } finally {

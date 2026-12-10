@@ -1,5 +1,6 @@
 package com.tindahanko.service;
 
+import com.tindahanko.config.HttpClientConfig;
 import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,7 +34,28 @@ public class EmailService {
     @Value("${resend.api.key:${RESEND_API_KEY:}}")
     private String resendApiKey;
 
-    private final RestTemplate restTemplate = new RestTemplate();
+    private RestTemplate restTemplate;
+
+    public EmailService() {
+        this.restTemplate = HttpClientConfig.buildTimeoutBoundedRestTemplate(5000, 5000);
+    }
+
+    @Autowired
+    public EmailService(RestTemplate externalApiRestTemplate) {
+        this.restTemplate = externalApiRestTemplate;
+    }
+
+    public void setRestTemplate(RestTemplate restTemplate) {
+        this.restTemplate = restTemplate;
+    }
+
+    public void setResendApiKey(String resendApiKey) {
+        this.resendApiKey = resendApiKey;
+    }
+
+    public void setMailSender(JavaMailSender mailSender) {
+        this.mailSender = mailSender;
+    }
 
     /**
      * Checks if a live email sending service (Gmail SMTP or Resend API) is configured.
@@ -73,7 +95,7 @@ public class EmailService {
                 logSuccessBanner("GMAIL SMTP (smtp.gmail.com)", toEmail, recipientName, verificationCode);
                 return true;
             } catch (Exception e) {
-                logger.warn("[GMAIL SMTP ERROR] Could not send via Gmail SMTP: {}", e.getMessage());
+                logger.error("[EXTERNAL API ERROR - GMAIL SMTP] Could not send verification email to {}: {}", toEmail, e.getMessage());
             }
         }
 
@@ -97,7 +119,7 @@ public class EmailService {
                 logSuccessBanner("RESEND API (api.resend.com)", toEmail, recipientName, verificationCode);
                 return true;
             } catch (Exception e) {
-                logger.warn("[RESEND API ERROR] Could not send via Resend API: {}", e.getMessage());
+                logger.error("[EXTERNAL API ERROR - RESEND API] Could not send verification email to {}: {}", toEmail, e.getMessage());
             }
         }
 
@@ -132,7 +154,7 @@ public class EmailService {
                 logSuccessBanner("GMAIL SMTP (smtp.gmail.com)", toEmail, recipientName, "PASSWORD_CHANGED");
                 return true;
             } catch (Exception e) {
-                logger.warn("[GMAIL SMTP ERROR] Could not send password changed email via Gmail SMTP: {}", e.getMessage());
+                logger.error("[EXTERNAL API ERROR - GMAIL SMTP] Could not send password changed email to {}: {}", toEmail, e.getMessage());
             }
         }
 
@@ -156,7 +178,7 @@ public class EmailService {
                 logSuccessBanner("RESEND API (api.resend.com)", toEmail, recipientName, "PASSWORD_CHANGED");
                 return true;
             } catch (Exception e) {
-                logger.warn("[RESEND API ERROR] Could not send via Resend API: {}", e.getMessage());
+                logger.error("[EXTERNAL API ERROR - RESEND API] Could not send password changed email to {}: {}", toEmail, e.getMessage());
             }
         }
 
