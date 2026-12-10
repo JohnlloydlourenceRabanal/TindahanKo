@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 export function Login() {
@@ -8,9 +8,11 @@ export function Login() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const { login } = useAuth();
+  const { login, sessionExpired, clearSessionExpired } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const isExpiredNotice = sessionExpired || searchParams.get('expired') === '1';
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -47,6 +49,13 @@ export function Login() {
           <h2>Sign In</h2>
           <p className="auth-subtitle">Sari-Sari Store Inventory & Credit Management</p>
         </div>
+
+        {isExpiredNotice && !error && (
+          <div className="alert alert-error" role="alert" onClick={clearSessionExpired}>
+            <span className="alert-icon">🔒</span>
+            <span>Your session has expired. Please sign in again to continue.</span>
+          </div>
+        )}
 
         {error && (
           <div className="alert alert-error" role="alert">

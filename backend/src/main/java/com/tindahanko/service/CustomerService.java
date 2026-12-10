@@ -5,7 +5,9 @@ import com.tindahanko.entity.*;
 import com.tindahanko.exception.ResourceConflictException;
 import com.tindahanko.exception.ResourceNotFoundException;
 import com.tindahanko.repository.*;
+import com.tindahanko.util.PaginationUtils;
 import com.tindahanko.util.PhoneUtils;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -41,6 +43,11 @@ public class CustomerService {
 
     @Transactional(readOnly = true)
     public Map<String, Object> listCustomers(String search, String filter) {
+        return listCustomers(search, filter, 0, 50);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> listCustomers(String search, String filter, int page, int size) {
         List<Customer> all = customerRepository.findAllByOrderByFullNameAsc();
         String cleanSearch = search != null ? search.trim().toLowerCase() : "";
         String cleanFilter = filter != null ? filter.trim().toUpperCase() : "ALL";
@@ -67,7 +74,8 @@ public class CustomerService {
         long overdueCount = all.stream().filter(Customer::isOverdue).count();
 
         Map<String, Object> result = new HashMap<>();
-        result.put("customers", responses);
+        List<CustomerResponse> pagedCustomers = PaginationUtils.paginate(responses, page, size, result);
+        result.put("customers", pagedCustomers);
         result.put("summary", Map.of(
                 "totalCustomers", all.size(),
                 "activeDebtorsCount", activeDebtors,
@@ -171,6 +179,16 @@ public class CustomerService {
         } catch (IllegalArgumentException e) {
             return Optional.empty();
         }
+    }
+
+    @Transactional(readOnly = true)
+    public CustomerLedgerResponse getAuthenticatedCustomerPortalById(User user, Long customerId) {
+        Customer targetCustomer = findCustomer(customerId);
+        String userMobile = PhoneUtils.normalizePhilippineMobile(user.getMobileNumber());
+        if (!targetCustomer.getMobileNumber().equals(userMobile)) {
+            throw new AccessDeniedException("Access denied: You cannot access another customer's utang ledger record.");
+        }
+        return buildLedgerResponse(targetCustomer);
     }
 
     /**

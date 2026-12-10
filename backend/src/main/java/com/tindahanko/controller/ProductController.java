@@ -29,8 +29,10 @@ public class ProductController {
     public ResponseEntity<Map<String, Object>> listProducts(
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String category,
-            @RequestParam(required = false) String status) {
-        return ResponseEntity.ok(productService.listProducts(search, category, status));
+            @RequestParam(required = false) String status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok(productService.listProducts(search, category, status, page, size));
     }
 
     @GetMapping("/{id}")

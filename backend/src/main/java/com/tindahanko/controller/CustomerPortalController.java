@@ -2,6 +2,7 @@ package com.tindahanko.controller;
 
 import com.tindahanko.dto.CustomerLedgerResponse;
 import com.tindahanko.entity.User;
+import com.tindahanko.exception.ResourceNotFoundException;
 import com.tindahanko.repository.UserRepository;
 import com.tindahanko.security.UserPrincipal;
 import com.tindahanko.service.CustomerService;
@@ -41,7 +42,7 @@ public class CustomerPortalController {
     @PreAuthorize("hasRole('CUSTOMER')")
     public ResponseEntity<Map<String, Object>> getMyPortal(@AuthenticationPrincipal UserPrincipal principal) {
         User user = userRepository.findById(principal.getUserId())
-                .orElseThrow(() -> new IllegalArgumentException("User account not found."));
+                .orElseThrow(() -> new ResourceNotFoundException("User account not found."));
 
         Optional<CustomerLedgerResponse> ledgerOpt = customerService.findCustomerPortalForUser(user);
         Map<String, Object> response = new HashMap<>();
@@ -54,5 +55,19 @@ public class CustomerPortalController {
             response.put("message", "No utang ledger profile is linked to your mobile number (" + user.getMobileNumber() + ") yet.");
         }
         return ResponseEntity.ok(response);
+    }
+
+    /**
+     * ID-scoped Customer Portal endpoint enforcing strict ownership so a logged-in customer
+     * cannot access another customer's credit ledger by changing {customerId} in the URL.
+     */
+    @GetMapping("/customer/portal/{customerId}")
+    @PreAuthorize("hasRole('CUSTOMER')")
+    public ResponseEntity<CustomerLedgerResponse> getMyPortalByCustomerId(
+            @PathVariable Long customerId,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        User user = userRepository.findById(principal.getUserId())
+                .orElseThrow(() -> new ResourceNotFoundException("User account not found."));
+        return ResponseEntity.ok(customerService.getAuthenticatedCustomerPortalById(user, customerId));
     }
 }

@@ -6,6 +6,7 @@ import com.tindahanko.dto.SaleTransactionResponse;
 import com.tindahanko.entity.*;
 import com.tindahanko.exception.ResourceNotFoundException;
 import com.tindahanko.repository.*;
+import com.tindahanko.util.PaginationUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -188,6 +189,15 @@ public class SaleService {
                         || (tx.getCustomer() != null && tx.getCustomer().getCustomerId().equals(customerId)))
                 .map(SaleTransactionResponse::fromEntity)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> listSalesPaginated(String saleTypeFilter, Long customerId, int page, int size) {
+        List<SaleTransactionResponse> filtered = listSales(saleTypeFilter, customerId);
+        Map<String, Object> result = new HashMap<>();
+        List<SaleTransactionResponse> pagedSales = PaginationUtils.paginate(filtered, page, size, result);
+        result.put("sales", pagedSales);
+        return result;
     }
 
     @Transactional(readOnly = true)

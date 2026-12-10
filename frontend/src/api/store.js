@@ -1,8 +1,11 @@
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api';
 
-async function handleResponse(response) {
+async function handleResponse(response, { isPublic = false } = {}) {
   const data = await response.json().catch(() => null);
   if (!response.ok) {
+    if (response.status === 401 && !isPublic && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('tindahanko:session-expired'));
+    }
     const errorMsg =
       data?.message ||
       (data?.fieldErrors ? Object.values(data.fieldErrors).join(', ') : 'An unexpected error occurred');
@@ -23,12 +26,14 @@ function authHeaders(token) {
 
 export const storeApi = {
   // === Feature 1: Product & Stock Management ===
-  async listProducts(token, { search = '', category = '', status = '' } = {}) {
+  async listProducts(token, { search = '', category = '', status = '', page = 0, size = 10 } = {}) {
     const params = new URLSearchParams();
     if (search) params.set('search', search);
     if (category && category !== 'ALL') params.set('category', category);
     if (status && status !== 'ALL') params.set('status', status);
-    const qs = params.toString() ? `?${params.toString()}` : '';
+    params.set('page', String(page));
+    params.set('size', String(size));
+    const qs = `?${params.toString()}`;
     const res = await fetch(`${API_BASE_URL}/owner/products${qs}`, {
       headers: authHeaders(token),
     });
@@ -80,11 +85,13 @@ export const storeApi = {
     return handleResponse(res);
   },
 
-  async listSales(token, { type = '', customerId = '' } = {}) {
+  async listSales(token, { type = '', customerId = '', page = 0, size = 10 } = {}) {
     const params = new URLSearchParams();
     if (type && type !== 'ALL') params.set('type', type);
     if (customerId) params.set('customerId', customerId);
-    const qs = params.toString() ? `?${params.toString()}` : '';
+    params.set('page', String(page));
+    params.set('size', String(size));
+    const qs = `?${params.toString()}`;
     const res = await fetch(`${API_BASE_URL}/owner/sales${qs}`, {
       headers: authHeaders(token),
     });
@@ -92,11 +99,13 @@ export const storeApi = {
   },
 
   // === Feature 3: Customer Utang Ledger ===
-  async listCustomers(token, { search = '', filter = 'ALL' } = {}) {
+  async listCustomers(token, { search = '', filter = 'ALL', page = 0, size = 10 } = {}) {
     const params = new URLSearchParams();
     if (search) params.set('search', search);
     if (filter && filter !== 'ALL') params.set('filter', filter);
-    const qs = params.toString() ? `?${params.toString()}` : '';
+    params.set('page', String(page));
+    params.set('size', String(size));
+    const qs = `?${params.toString()}`;
     const res = await fetch(`${API_BASE_URL}/owner/customers${qs}`, {
       headers: authHeaders(token),
     });
@@ -159,7 +168,7 @@ export const storeApi = {
     const res = await fetch(`${API_BASE_URL}/portal/balance?${params.toString()}`, {
       headers: { 'Content-Type': 'application/json' },
     });
-    return handleResponse(res);
+    return handleResponse(res, { isPublic: true });
   },
 
   async getMyCustomerPortal(token) {
@@ -170,11 +179,13 @@ export const storeApi = {
   },
 
   // === Feature 5: Automated SMS Notification System ===
-  async listSmsLogs(token, { type = 'ALL', status = 'ALL' } = {}) {
+  async listSmsLogs(token, { type = 'ALL', status = 'ALL', page = 0, size = 10 } = {}) {
     const params = new URLSearchParams();
     if (type && type !== 'ALL') params.set('type', type);
     if (status && status !== 'ALL') params.set('status', status);
-    const qs = params.toString() ? `?${params.toString()}` : '';
+    params.set('page', String(page));
+    params.set('size', String(size));
+    const qs = `?${params.toString()}`;
     const res = await fetch(`${API_BASE_URL}/owner/sms/logs${qs}`, {
       headers: authHeaders(token),
     });
@@ -211,6 +222,9 @@ export const storeApi = {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (!res.ok) {
+      if (res.status === 401 && typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('tindahanko:session-expired'));
+      }
       const errData = await res.json().catch(() => null);
       throw new Error(errData?.message || 'Failed to export report.');
     }
