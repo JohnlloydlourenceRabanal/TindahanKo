@@ -1,8 +1,11 @@
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api';
 
-async function handleResponse(response) {
+async function handleResponse(response, { isPublic = false } = {}) {
   const data = await response.json().catch(() => null);
   if (!response.ok) {
+    if (response.status === 401 && !isPublic && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('tindahanko:session-expired'));
+    }
     const errorMsg =
       data?.message ||
       (data?.fieldErrors ? Object.values(data.fieldErrors).join(', ') : 'An unexpected error occurred');
@@ -159,7 +162,7 @@ export const storeApi = {
     const res = await fetch(`${API_BASE_URL}/portal/balance?${params.toString()}`, {
       headers: { 'Content-Type': 'application/json' },
     });
-    return handleResponse(res);
+    return handleResponse(res, { isPublic: true });
   },
 
   async getMyCustomerPortal(token) {
@@ -211,6 +214,9 @@ export const storeApi = {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (!res.ok) {
+      if (res.status === 401 && typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('tindahanko:session-expired'));
+      }
       const errData = await res.json().catch(() => null);
       throw new Error(errData?.message || 'Failed to export report.');
     }

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { authApi } from '../api/auth';
 
 const AuthContext = createContext(null);
@@ -6,13 +6,33 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
     const savedUser = localStorage.getItem('tindahanko_user');
-    return savedUser ? JSON.parse(savedUser) : null;
+    try {
+      return savedUser ? JSON.parse(savedUser) : null;
+    } catch {
+      return null;
+    }
   });
   const [token, setToken] = useState(() => localStorage.getItem('tindahanko_token'));
   const [loading, setLoading] = useState(true);
+  const [sessionExpired, setSessionExpired] = useState(false);
+
+  const logout = useCallback((expired = false) => {
+    setToken(null);
+    setUser(null);
+    setSessionExpired(Boolean(expired));
+    localStorage.removeItem('tindahanko_token');
+    localStorage.removeItem('tindahanko_user');
+  }, []);
 
   useEffect(() => {
-    // Verify stored token on app boot
+    const handleExpired = () => {
+      logout(true);
+    };
+    window.addEventListener('tindahanko:session-expired', handleExpired);
+    return () => window.removeEventListener('tindahanko:session-expired', handleExpired);
+  }, [logout]);
+
+  useEffect(() => {
     async function verifyToken() {
       if (token) {
         try {
@@ -21,22 +41,24 @@ export function AuthProvider({ children }) {
           localStorage.setItem('tindahanko_user', JSON.stringify(userData));
         } catch (err) {
           console.warn('Session expired or invalid token:', err);
-          logout();
+          logout(true);
         }
       }
       setLoading(false);
     }
     verifyToken();
-  }, [token]);
+  }, [token, logout]);
 
   const login = async (username, password) => {
     const data = await authApi.login({ username, password });
+    setSessionExpired(false);
     setToken(data.token);
     const userInfo = {
       userId: data.userId,
       username: data.username,
       fullName: data.fullName,
       mobileNumber: data.mobileNumber,
+      email: data.email,
       role: data.role,
     };
     setUser(userInfo);
@@ -47,12 +69,14 @@ export function AuthProvider({ children }) {
 
   const register = async (formData) => {
     const data = await authApi.register(formData);
+    setSessionExpired(false);
     setToken(data.token);
     const userInfo = {
       userId: data.userId,
       username: data.username,
       fullName: data.fullName,
       mobileNumber: data.mobileNumber,
+      email: data.email,
       role: data.role,
     };
     setUser(userInfo);
@@ -61,15 +85,8 @@ export function AuthProvider({ children }) {
     return userInfo;
   };
 
-  const logout = () => {
-    setToken(null);
-    setUser(null);
-    localStorage.removeItem('tindahanko_token');
-    localStorage.removeItem('tindahanko_user');
-  };
-
   const updateUser = (updatedFields) => {
-    setUser(prev => {
+    setUser((prev) => {
       const merged = { ...prev, ...updatedFields };
       localStorage.setItem('tindahanko_user', JSON.stringify(merged));
       return merged;
@@ -77,7 +94,20 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, register, logout, updateUser, isAuthenticated: !!token }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        token,
+        loading,
+        sessionExpired,
+        clearSessionExpired: () => setSessionExpired(false),
+        login,
+        register,
+        logout: () => logout(false),
+        updateUser,
+        isAuthenticated: !!token,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

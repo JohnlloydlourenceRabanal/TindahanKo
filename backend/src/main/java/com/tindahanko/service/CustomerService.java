@@ -6,6 +6,7 @@ import com.tindahanko.exception.ResourceConflictException;
 import com.tindahanko.exception.ResourceNotFoundException;
 import com.tindahanko.repository.*;
 import com.tindahanko.util.PhoneUtils;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -171,6 +172,16 @@ public class CustomerService {
         } catch (IllegalArgumentException e) {
             return Optional.empty();
         }
+    }
+
+    @Transactional(readOnly = true)
+    public CustomerLedgerResponse getAuthenticatedCustomerPortalById(User user, Long customerId) {
+        Customer targetCustomer = findCustomer(customerId);
+        String userMobile = PhoneUtils.normalizePhilippineMobile(user.getMobileNumber());
+        if (!targetCustomer.getMobileNumber().equals(userMobile)) {
+            throw new AccessDeniedException("Access denied: You cannot access another customer's utang ledger record.");
+        }
+        return buildLedgerResponse(targetCustomer);
     }
 
     /**

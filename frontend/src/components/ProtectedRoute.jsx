@@ -3,15 +3,9 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 export function ProtectedRoute({ children, allowedRoles }) {
-  const { user, isAuthenticated, loading, logout } = useAuth();
+  const { user, isAuthenticated, loading, sessionExpired } = useAuth();
   const location = useLocation();
   const isRoleDenied = allowedRoles && user && !allowedRoles.includes(user.role);
-
-  useEffect(() => {
-    if (isRoleDenied) {
-      logout();
-    }
-  }, [isRoleDenied, logout]);
 
   if (loading) {
     return (
@@ -21,8 +15,13 @@ export function ProtectedRoute({ children, allowedRoles }) {
     );
   }
 
-  if (!isAuthenticated || isRoleDenied) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
+  if (!isAuthenticated) {
+    const loginTarget = sessionExpired ? '/login?expired=1' : '/login';
+    return <Navigate to={loginTarget} state={{ from: location }} replace />;
+  }
+
+  if (isRoleDenied) {
+    return <Navigate to="/unauthorized" replace />;
   }
 
   return children;
