@@ -24,6 +24,7 @@ public class SmsNotificationService {
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("MMM dd, yyyy");
 
     private final SemaphoreService semaphoreService;
+    private final EmailService emailService;
     private final SmsLogRepository smsLogRepository;
     private final UserRepository userRepository;
     private final CustomerRepository customerRepository;
@@ -33,11 +34,13 @@ public class SmsNotificationService {
     private String allowedOrigins;
 
     public SmsNotificationService(SemaphoreService semaphoreService,
+                                  EmailService emailService,
                                   SmsLogRepository smsLogRepository,
                                   UserRepository userRepository,
                                   CustomerRepository customerRepository,
                                   ProductRepository productRepository) {
         this.semaphoreService = semaphoreService;
+        this.emailService = emailService;
         this.smsLogRepository = smsLogRepository;
         this.userRepository = userRepository;
         this.customerRepository = customerRepository;
@@ -188,6 +191,10 @@ public class SmsNotificationService {
         Map<String, Object> res = new HashMap<>();
         res.put("logs", filtered);
         res.put("semaphoreLiveConfigured", semaphoreService.isLiveConfigured());
+        res.put("emailLiveConfigured", emailService.isLiveConfigured());
+        res.put("gatewayModeDescription", semaphoreService.isLiveConfigured()
+                ? "Live Semaphore SMS API v4 Enabled (with resilient automatic fallback)"
+                : "Resilient Local Audit Fallback Active (all SMS notifications safely persisted to sms_logs)");
         res.put("summary", Map.of(
                 "total", allLogs.size(),
                 "sent", sentCount,

@@ -348,13 +348,19 @@ export function AnalyticsReports() {
             <div className="section-card">
               <div className="page-header-row" style={{ marginBottom: '14px' }}>
                 <div>
-                  <h3>Semaphore SMS Dispatch Controls</h3>
+                  <h3>Semaphore SMS & External Gateway Status</h3>
                   <p className="dashboard-subtext">
-                    Gateway Mode:{' '}
+                    SMS Gateway:{' '}
                     <strong>
                       {smsData?.semaphoreLiveConfigured
-                        ? 'Live Semaphore API v4 Configured'
-                        : 'Console Simulation Fallback (add SEMAPHORE_API_KEY in backend/.env for live carrier SMS)'}
+                        ? 'Live Semaphore API v4 Active'
+                        : 'Resilient Audit Fallback Active (Persisted in sms_logs)'}
+                    </strong>
+                    {' • '}Email Gateway:{' '}
+                    <strong>
+                      {smsData?.emailLiveConfigured
+                        ? 'Live Gmail SMTP / Resend Active'
+                        : 'Console Audit Fallback Active'}
                     </strong>
                   </p>
                 </div>
