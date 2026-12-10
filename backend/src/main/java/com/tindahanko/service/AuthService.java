@@ -4,6 +4,8 @@ import com.tindahanko.dto.*;
 import com.tindahanko.entity.PasswordResetToken;
 import com.tindahanko.entity.Role;
 import com.tindahanko.entity.User;
+import com.tindahanko.exception.ResourceConflictException;
+import com.tindahanko.exception.ResourceNotFoundException;
 import com.tindahanko.repository.PasswordResetTokenRepository;
 import com.tindahanko.repository.UserRepository;
 import com.tindahanko.security.JwtUtils;
@@ -57,13 +59,13 @@ public class AuthService {
 
         // Validate username uniqueness
         if (userRepository.existsByUsername(request.getUsername().trim())) {
-            throw new IllegalArgumentException("Username '" + request.getUsername().trim() + "' is already registered");
+            throw new ResourceConflictException("Username '" + request.getUsername().trim() + "' is already registered");
         }
 
         // Validate Philippine mobile number uniqueness
         String cleanMobile = request.getMobileNumber().trim();
         if (userRepository.existsByMobileNumber(cleanMobile)) {
-            throw new IllegalArgumentException("Mobile number '" + cleanMobile + "' is already registered to an account");
+            throw new ResourceConflictException("Mobile number '" + cleanMobile + "' is already registered to an account");
         }
 
         // Determine Role (Strictly either STORE_OWNER or CUSTOMER)
@@ -149,7 +151,7 @@ public class AuthService {
 
     public UserDTO getCurrentUser(String username) {
         User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new IllegalArgumentException("User not found: " + username));
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + username));
         return new UserDTO(
                 user.getUserId(),
                 user.getUsername(),
