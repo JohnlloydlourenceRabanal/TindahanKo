@@ -12,6 +12,7 @@ import com.tindahanko.repository.ProductRepository;
 import com.tindahanko.repository.SmsLogRepository;
 import com.tindahanko.repository.TransactionItemRepository;
 import com.tindahanko.repository.UserRepository;
+import com.tindahanko.util.PaginationUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,6 +44,11 @@ public class ProductService {
 
     @Transactional(readOnly = true)
     public Map<String, Object> listProducts(String search, String category, String stockStatus) {
+        return listProducts(search, category, stockStatus, 0, 50);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> listProducts(String search, String category, String stockStatus, int page, int size) {
         List<Product> allActive = productRepository.findByActiveTrueOrderByProductNameAsc();
         List<String> categories = productRepository.findDistinctActiveCategories();
 
@@ -74,7 +80,8 @@ public class ProductService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         Map<String, Object> result = new HashMap<>();
-        result.put("products", filtered);
+        List<ProductResponse> pagedProducts = PaginationUtils.paginate(filtered, page, size, result);
+        result.put("products", pagedProducts);
         result.put("categories", categories);
         result.put("summary", Map.of(
                 "totalProducts", allActive.size(),

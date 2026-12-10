@@ -26,8 +26,10 @@ public class CustomerController {
     @GetMapping
     public ResponseEntity<Map<String, Object>> listCustomers(
             @RequestParam(required = false) String search,
-            @RequestParam(required = false) String filter) {
-        return ResponseEntity.ok(customerService.listCustomers(search, filter));
+            @RequestParam(required = false) String filter,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok(customerService.listCustomers(search, filter, page, size));
     }
 
     @GetMapping("/{id}")

@@ -21,8 +21,10 @@ public class SmsController {
     @GetMapping("/logs")
     public ResponseEntity<Map<String, Object>> getSmsLogs(
             @RequestParam(required = false) String type,
-            @RequestParam(required = false) String status) {
-        return ResponseEntity.ok(smsNotificationService.getSmsLogs(type, status));
+            @RequestParam(required = false) String status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok(smsNotificationService.getSmsLogs(type, status, page, size));
     }
 
     @PostMapping("/remind-overdue")

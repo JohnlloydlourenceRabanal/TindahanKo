@@ -5,6 +5,7 @@ import com.tindahanko.entity.*;
 import com.tindahanko.exception.ResourceConflictException;
 import com.tindahanko.exception.ResourceNotFoundException;
 import com.tindahanko.repository.*;
+import com.tindahanko.util.PaginationUtils;
 import com.tindahanko.util.PhoneUtils;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -42,6 +43,11 @@ public class CustomerService {
 
     @Transactional(readOnly = true)
     public Map<String, Object> listCustomers(String search, String filter) {
+        return listCustomers(search, filter, 0, 50);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> listCustomers(String search, String filter, int page, int size) {
         List<Customer> all = customerRepository.findAllByOrderByFullNameAsc();
         String cleanSearch = search != null ? search.trim().toLowerCase() : "";
         String cleanFilter = filter != null ? filter.trim().toUpperCase() : "ALL";
@@ -68,7 +74,8 @@ public class CustomerService {
         long overdueCount = all.stream().filter(Customer::isOverdue).count();
 
         Map<String, Object> result = new HashMap<>();
-        result.put("customers", responses);
+        List<CustomerResponse> pagedCustomers = PaginationUtils.paginate(responses, page, size, result);
+        result.put("customers", pagedCustomers);
         result.put("summary", Map.of(
                 "totalCustomers", all.size(),
                 "activeDebtorsCount", activeDebtors,

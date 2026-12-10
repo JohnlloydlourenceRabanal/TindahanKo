@@ -6,6 +6,7 @@ import com.tindahanko.repository.CustomerRepository;
 import com.tindahanko.repository.ProductRepository;
 import com.tindahanko.repository.SmsLogRepository;
 import com.tindahanko.repository.UserRepository;
+import com.tindahanko.util.PaginationUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -174,6 +175,11 @@ public class SmsNotificationService {
      */
     @Transactional(readOnly = true)
     public Map<String, Object> getSmsLogs(String typeFilter, String statusFilter) {
+        return getSmsLogs(typeFilter, statusFilter, 0, 50);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> getSmsLogs(String typeFilter, String statusFilter, int page, int size) {
         List<SmsLog> allLogs = smsLogRepository.findAllByOrderBySentAtDescSmsIdDesc();
 
         List<SmsLogResponse> filtered = allLogs.stream()
@@ -189,7 +195,8 @@ public class SmsNotificationService {
         long failedCount = allLogs.stream().filter(l -> l.getDeliveryStatus() == SmsDeliveryStatus.FAILED).count();
 
         Map<String, Object> res = new HashMap<>();
-        res.put("logs", filtered);
+        List<SmsLogResponse> pagedLogs = PaginationUtils.paginate(filtered, page, size, res);
+        res.put("logs", pagedLogs);
         res.put("semaphoreLiveConfigured", semaphoreService.isLiveConfigured());
         res.put("emailLiveConfigured", emailService.isLiveConfigured());
         res.put("gatewayModeDescription", semaphoreService.isLiveConfigured()
