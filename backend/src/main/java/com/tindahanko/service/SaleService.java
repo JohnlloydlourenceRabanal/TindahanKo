@@ -4,6 +4,7 @@ import com.tindahanko.dto.CreateSaleRequest;
 import com.tindahanko.dto.SaleItemRequest;
 import com.tindahanko.dto.SaleTransactionResponse;
 import com.tindahanko.entity.*;
+import com.tindahanko.exception.ResourceNotFoundException;
 import com.tindahanko.repository.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -56,7 +57,7 @@ public class SaleService {
                 throw new IllegalArgumentException("A registered customer must be selected for a Credit (Utang) sale.");
             }
             customer = customerRepository.findById(request.getCustomerId())
-                    .orElseThrow(() -> new IllegalArgumentException("Selected customer not found."));
+                    .orElseThrow(() -> new ResourceNotFoundException("Selected customer not found with ID: " + request.getCustomerId()));
         } else if (request.getCustomerId() != null) {
             customer = customerRepository.findById(request.getCustomerId()).orElse(null);
         }
@@ -85,7 +86,7 @@ public class SaleService {
             int qty = entry.getValue();
 
             Product product = productRepository.findById(productId)
-                    .orElseThrow(() -> new IllegalArgumentException("Product not found with ID: " + productId));
+                    .orElseThrow(() -> new ResourceNotFoundException("Product not found with ID: " + productId));
 
             if (!Boolean.TRUE.equals(product.getActive())) {
                 throw new IllegalArgumentException("Product '" + product.getProductName() + "' is archived and cannot be sold.");
@@ -192,7 +193,7 @@ public class SaleService {
     @Transactional(readOnly = true)
     public SaleTransactionResponse getSaleById(Long transactionId) {
         SaleTransaction tx = saleTransactionRepository.findById(transactionId)
-                .orElseThrow(() -> new IllegalArgumentException("Sale transaction not found with ID: " + transactionId));
+                .orElseThrow(() -> new ResourceNotFoundException("Sale transaction not found with ID: " + transactionId));
         return SaleTransactionResponse.fromEntity(tx);
     }
 }

@@ -139,12 +139,12 @@ class Increment3IntegrationTests {
         Long productId = objectMapper.readTree(createRes.getResponse().getContentAsString())
                 .get("productId").asLong();
 
-        // Duplicate product name rejected
+        // Duplicate product name rejected with HTTP 409 Conflict
         mockMvc.perform(post("/api/owner/products")
                         .header("Authorization", "Bearer " + ownerJwt)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(createReq)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isConflict());
 
         // FR-003: Edit product price and threshold
         createReq.setUnitPrice(new BigDecimal("13.00"));

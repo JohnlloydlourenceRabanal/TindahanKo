@@ -4,6 +4,8 @@ import com.tindahanko.dto.ChangePasswordRequest;
 import com.tindahanko.dto.ProfileResponse;
 import com.tindahanko.dto.ProfileUpdateRequest;
 import com.tindahanko.entity.User;
+import com.tindahanko.exception.ResourceConflictException;
+import com.tindahanko.exception.ResourceNotFoundException;
 import com.tindahanko.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -24,7 +26,7 @@ public class UserService {
 
     public ProfileResponse getProfile(Long userId) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User profile not found."));
+                .orElseThrow(() -> new ResourceNotFoundException("User profile not found with ID: " + userId));
 
         return new ProfileResponse(
                 user.getUserId(),
@@ -40,7 +42,7 @@ public class UserService {
     @Transactional
     public ProfileResponse updateProfile(Long userId, ProfileUpdateRequest request) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User profile not found."));
+                .orElseThrow(() -> new ResourceNotFoundException("User profile not found with ID: " + userId));
 
         String cleanName = request.getFullName().trim();
         String cleanMobile = request.getMobileNumber().trim();
@@ -55,7 +57,7 @@ public class UserService {
 
         // Prevent duplicate mobile numbers across different users
         if (userRepository.existsByMobileNumberAndUserIdNot(cleanMobile, userId)) {
-            throw new IllegalArgumentException("Mobile number '" + cleanMobile + "' is already registered to another user.");
+            throw new ResourceConflictException("Mobile number '" + cleanMobile + "' is already registered to another user.");
         }
 
         user.setFullName(cleanName);

@@ -6,6 +6,8 @@ import com.tindahanko.dto.StockAdjustmentRequest;
 import com.tindahanko.entity.Product;
 import com.tindahanko.entity.SmsLog;
 import com.tindahanko.entity.User;
+import com.tindahanko.exception.ResourceConflictException;
+import com.tindahanko.exception.ResourceNotFoundException;
 import com.tindahanko.repository.ProductRepository;
 import com.tindahanko.repository.SmsLogRepository;
 import com.tindahanko.repository.TransactionItemRepository;
@@ -97,11 +99,11 @@ public class ProductService {
         String cleanCategory = request.getCategory().trim();
 
         if (productRepository.existsByProductNameIgnoreCaseAndActiveTrue(cleanName)) {
-            throw new IllegalArgumentException("A product named '" + cleanName + "' already exists in the catalog.");
+            throw new ResourceConflictException("A product named '" + cleanName + "' already exists in the catalog.");
         }
 
         User owner = userRepository.findById(ownerUserId)
-                .orElseThrow(() -> new IllegalArgumentException("Store Owner account not found."));
+                .orElseThrow(() -> new ResourceNotFoundException("Store Owner account not found."));
 
         Product product = new Product(
                 owner,
@@ -129,7 +131,7 @@ public class ProductService {
         String cleanCategory = request.getCategory().trim();
 
         if (productRepository.existsByProductNameIgnoreCaseAndActiveTrueAndProductIdNot(cleanName, productId)) {
-            throw new IllegalArgumentException("Another product named '" + cleanName + "' already exists.");
+            throw new ResourceConflictException("Another product named '" + cleanName + "' already exists.");
         }
 
         boolean wasLowStock = product.isLowStock();
@@ -204,9 +206,9 @@ public class ProductService {
 
     private Product findActiveProduct(Long productId) {
         Product product = productRepository.findById(productId)
-                .orElseThrow(() -> new IllegalArgumentException("Product not found with ID: " + productId));
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found with ID: " + productId));
         if (!Boolean.TRUE.equals(product.getActive())) {
-            throw new IllegalArgumentException("Product is no longer active in the catalog.");
+            throw new ResourceNotFoundException("Product is archived and no longer active in the catalog.");
         }
         return product;
     }

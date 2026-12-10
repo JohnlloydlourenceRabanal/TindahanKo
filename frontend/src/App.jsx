@@ -12,6 +12,8 @@ import { PointOfSale } from './pages/PointOfSale';
 import { CustomerLedger } from './pages/CustomerLedger';
 import { AnalyticsReports } from './pages/AnalyticsReports';
 import { CustomerPortal } from './pages/CustomerPortal';
+import { Unauthorized } from './pages/Unauthorized';
+import { NotFound } from './pages/NotFound';
 import './styles/index.css';
 
 function RootRedirect() {
@@ -111,8 +113,8 @@ export function App() {
             }
           />
 
-          <Route path="/unauthorized" element={<Navigate to="/login" replace />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="/unauthorized" element={<Unauthorized />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </AuthProvider>
     </BrowserRouter>
