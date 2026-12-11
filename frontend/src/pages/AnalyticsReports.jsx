@@ -389,10 +389,10 @@ export function AnalyticsReports() {
               <div className="toolbar">
                 <select value={smsTypeFilter} onChange={(e) => setSmsTypeFilter(e.target.value)}>
                   <option value="ALL">All Message Types</option>
-                  <option value="UTANG_PURCHASE">Utang Purchase Alert (FR-021)</option>
-                  <option value="DUE_REMINDER">Due Date Reminder (FR-022)</option>
-                  <option value="LOW_STOCK">Low Stock Alert (FR-023)</option>
-                  <option value="PAYMENT_RECEIPT">Payment Receipt (FR-024)</option>
+                  <option value="UTANG_PURCHASE">Utang Purchase Alert</option>
+                  <option value="DUE_REMINDER">Due Date Reminder</option>
+                  <option value="LOW_STOCK">Low Stock Alert</option>
+                  <option value="PAYMENT_RECEIPT">Payment Receipt</option>
                 </select>
                 <select value={smsStatusFilter} onChange={(e) => setSmsStatusFilter(e.target.value)}>
                   <option value="ALL">All Delivery Statuses</option>
