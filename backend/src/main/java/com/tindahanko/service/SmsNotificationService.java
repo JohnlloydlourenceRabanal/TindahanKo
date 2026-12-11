@@ -82,11 +82,10 @@ public class SmsNotificationService {
         }
         String dueText = customer.getDueDate() != null ? customer.getDueDate().format(DATE_FMT) : "as soon as possible";
         String body = String.format(
-                "[TindahanKo] Friendly reminder: Hi %s, your utang balance of PHP %.2f is due on %s. Check items at %s.",
+                "[TindahanKo] Friendly reminder: Hi %s, your utang balance of PHP %.2f is due on %s.",
                 customer.getFullName(),
                 customer.getCurrentBalance(),
-                dueText,
-                getPortalLink()
+                dueText
         );
         return dispatchAndLog(customer, null, customer.getMobileNumber(), SmsMessageType.DUE_REMINDER, body);
     }
