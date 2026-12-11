@@ -8,13 +8,9 @@ export function ForgotPassword() {
   // Step 1: Identity Verification | Step 2: Enter Code & Reset Password | Step 3: Success
   const [step, setStep] = useState(1);
 
-  // Recovery Method: 'email' (Gmail) | 'mobile' (SMS)
-  const [method, setMethod] = useState('email');
-
-  // Identity Verification Form Fields
+  // Identity Verification Form Fields (Email-only recovery)
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
-  const [mobileNumber, setMobileNumber] = useState('');
   const [fullName, setFullName] = useState('');
 
   // Password Reset Form Fields
@@ -32,47 +28,27 @@ export function ForgotPassword() {
     e.preventDefault();
     setError('');
 
-    if (!username.trim() || !fullName.trim()) {
-      setError('Please provide your Username and Registered Full Name for identity verification.');
+    if (!username.trim() || !email.trim() || !fullName.trim()) {
+      setError('Please provide your Username, Registered Email Address, and Full Name for identity verification.');
       return;
     }
 
-    const payload = {
-      username: username.trim(),
-      fullName: fullName.trim(),
-      method,
-    };
-
-    if (method === 'email') {
-      if (!email.trim()) {
-        setError('Please provide your registered Email Address.');
-        return;
-      }
-      const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailPattern.test(email.trim())) {
-        setError('Please enter a valid email address (e.g. akosirabanal@gmail.com).');
-        return;
-      }
-      payload.email = email.trim();
-    } else {
-      if (!mobileNumber.trim()) {
-        setError('Please provide your registered Philippine mobile number.');
-        return;
-      }
-      const cleanMobile = mobileNumber.trim().replace(/[\s\-()]/g, '');
-      const mobileRegex = /^(09|\+639)\d{9}$/;
-      if (!mobileRegex.test(cleanMobile)) {
-        setError('Mobile number must be a valid Philippine mobile number (e.g., 09171234567 or +639171234567).');
-        return;
-      }
-      payload.mobileNumber = cleanMobile;
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailPattern.test(email.trim())) {
+      setError('Please enter a valid email address (e.g. akosirabanal@gmail.com).');
+      return;
     }
 
     setLoading(true);
     try {
-      const res = await authApi.forgotPassword(payload);
+      const res = await authApi.forgotPassword({
+        username: username.trim(),
+        fullName: fullName.trim(),
+        email: email.trim(),
+        method: 'email',
+      });
       setSuccessInfo(res);
-      setToken(''); // Never prefill token; must be provided from received SMS/email
+      setToken('');
       setStep(2);
     } catch (err) {
       setError(err.message || 'Identity verification failed. Please verify your account details.');
@@ -86,7 +62,7 @@ export function ForgotPassword() {
     setError('');
 
     if (!token.trim()) {
-      setError('Please enter the verification code sent to your registered mobile number.');
+      setError('Please enter the verification code sent to your registered email address.');
       return;
     }
 
@@ -127,8 +103,8 @@ export function ForgotPassword() {
           />
           <h2>{step === 3 ? 'Password Reset Complete' : 'Reset Your Password'}</h2>
           <p className="auth-subtitle">
-            {step === 1 && (method === 'email' ? 'Verify your identity to receive a secure recovery code via Gmail' : 'Verify your identity to receive a secure recovery code via SMS')}
-            {step === 2 && 'Enter the verification code dispatched to your device to set a new password'}
+            {step === 1 && 'Verify your identity to receive a secure recovery code via Gmail'}
+            {step === 2 && 'Enter the verification code sent to your Gmail to set a new password'}
             {step === 3 && 'Your account credentials have been securely updated with BCrypt hashing'}
           </p>
         </div>
@@ -139,26 +115,9 @@ export function ForgotPassword() {
           </div>
         )}
 
-        {/* STEP 1: Secure Multi-Factor Identity Verification */}
+        {/* STEP 1: Email Identity Verification */}
         {step === 1 && (
           <form onSubmit={handleRequestToken} className="auth-form">
-            <div className="recovery-toggle-group">
-              <button
-                type="button"
-                className={`recovery-toggle-btn ${method === 'email' ? 'active' : ''}`}
-                onClick={() => { setMethod('email'); setError(''); }}
-              >
-                Via Email (Gmail)
-              </button>
-              <button
-                type="button"
-                className={`recovery-toggle-btn ${method === 'mobile' ? 'active' : ''}`}
-                onClick={() => { setMethod('mobile'); setError(''); }}
-              >
-                Via Mobile Number (SMS)
-              </button>
-            </div>
-
             <div className="form-group">
               <label htmlFor="username">Account Username *</label>
               <input
@@ -172,33 +131,18 @@ export function ForgotPassword() {
               />
             </div>
 
-            {method === 'email' ? (
-              <div className="form-group">
-                <label htmlFor="email">Registered Email Address *</label>
-                <input
-                  id="email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="e.g. akosirabanal@gmail.com"
-                  required
-                />
-                <span className="field-hint">A single-use verification code will be sent to this Gmail address.</span>
-              </div>
-            ) : (
-              <div className="form-group">
-                <label htmlFor="mobileNumber">Registered Philippine Mobile Number *</label>
-                <input
-                  id="mobileNumber"
-                  type="tel"
-                  value={mobileNumber}
-                  onChange={(e) => setMobileNumber(e.target.value)}
-                  placeholder="09171234567 or +639171234567"
-                  required
-                />
-                <span className="field-hint">A single-use verification code will be sent via SMS to this number.</span>
-              </div>
-            )}
+            <div className="form-group">
+              <label htmlFor="email">Registered Email Address *</label>
+              <input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="e.g. akosirabanal@gmail.com"
+                required
+              />
+              <span className="field-hint">A single-use verification code will be sent to this Gmail address.</span>
+            </div>
 
             <div className="form-group">
               <label htmlFor="fullName">Registered Full Name *</label>
@@ -235,22 +179,10 @@ export function ForgotPassword() {
               <div>
                 <strong>Identity Verified!</strong>
                 <div style={{ marginTop: '4px', fontSize: '0.9rem' }}>
-                  {method === 'email' ? (
-                    <div>
-                      {successInfo?.liveEmailSent ? (
-                        <span>Verification code sent to your Gmail (<strong>{successInfo?.maskedEmail}</strong>). Please check your inbox or spam!</span>
-                      ) : (
-                        <span>External email service is in fallback mode — verification code for <strong>{successInfo?.maskedEmail}</strong> was safely generated via server fallback.</span>
-                      )}
-                    </div>
+                  {successInfo?.liveEmailSent ? (
+                    <span>Verification code sent to your Gmail (<strong>{successInfo?.maskedEmail}</strong>). Please check your inbox or spam!</span>
                   ) : (
-                    <div>
-                      {successInfo?.liveSmsSent ? (
-                        <span>Real SMS dispatched via Semaphore to <strong>{successInfo?.maskedMobile}</strong>.</span>
-                      ) : (
-                        <span>External SMS gateway is in fallback mode — verification code for <strong>{successInfo?.maskedMobile}</strong> was safely generated via server fallback.</span>
-                      )}
-                    </div>
+                    <span>External email service is in fallback mode — verification code for <strong>{successInfo?.maskedEmail}</strong> was safely generated via server fallback.</span>
                   )}
                 </div>
                 <div style={{ fontSize: '0.8rem', marginTop: '6px', opacity: 0.9 }}>
@@ -271,9 +203,7 @@ export function ForgotPassword() {
                 autoFocus
               />
               <span className="field-hint">
-                {method === 'email'
-                  ? `Enter the 8-character code received at ${successInfo?.maskedEmail || 'your Gmail address'}.`
-                  : `Enter the 8-character code received via SMS on ${successInfo?.maskedMobile || 'your mobile phone'}.`}
+                Enter the 8-character code received at {successInfo?.maskedEmail || 'your Gmail address'}.
               </span>
             </div>
 
@@ -313,10 +243,6 @@ export function ForgotPassword() {
               {confirmPassword && newPassword !== confirmPassword && (
                 <span className="field-error">Passwords do not match</span>
               )}
-            </div>
-
-            <div style={{ fontSize: '0.78rem', color: '#475569', background: '#f1f5f9', border: '1px dashed #94a3b8', borderRadius: '6px', padding: '8px 12px', margin: '14px 0' }}>
-              <strong>Dual Recovery Channels (SMS &amp; Gmail):</strong> Outgoing verification is dispatched via Semaphore SMS and Gmail/Resend. For local evaluation without carrier top-ups, the verification code is logged securely in your Spring Boot server console.
             </div>
 
             <button

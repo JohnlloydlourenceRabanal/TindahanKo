@@ -166,8 +166,6 @@ public class AuthService {
     public ForgotPasswordResponse requestPasswordReset(ForgotPasswordRequest request) {
         String username = request.getUsername().trim();
         String fullName = request.getFullName().trim();
-        String method = request.getMethod() != null ? request.getMethod().trim().toLowerCase() : "";
-        String mobileNumber = request.getMobileNumber() != null ? request.getMobileNumber().trim().replaceAll("[\\s\\-\\(\\)]", "") : "";
         String email = request.getEmail() != null ? request.getEmail().trim().toLowerCase() : "";
 
         // Verify user exists by username
@@ -179,32 +177,16 @@ public class AuthService {
             throw new IllegalArgumentException("Identity verification failed: The provided full name does not match our records.");
         }
 
-        boolean verifyByEmail = "email".equals(method) || (!email.isEmpty() && mobileNumber.isEmpty());
-        boolean verifyByMobile = "mobile".equals(method) || (!mobileNumber.isEmpty() && email.isEmpty());
-
-        if (!verifyByEmail && !verifyByMobile) {
-            verifyByEmail = !email.isEmpty();
-            verifyByMobile = !mobileNumber.isEmpty();
+        if (email.isEmpty()) {
+            throw new IllegalArgumentException("Please provide your registered Email Address for password recovery.");
         }
 
-        if (!verifyByEmail && !verifyByMobile) {
-            throw new IllegalArgumentException("Please provide your registered Email Address or Philippine Mobile Number for verification.");
+        if (user.getEmail() == null || user.getEmail().trim().isEmpty()) {
+            throw new IllegalArgumentException("No registered email address found for account '" + username + "'.");
         }
 
-        if (verifyByEmail) {
-            if (user.getEmail() == null || user.getEmail().trim().isEmpty()) {
-                throw new IllegalArgumentException("No registered email address found for account '" + username + "'. Please choose 'Via Mobile Number' instead.");
-            }
-            if (!user.getEmail().trim().equalsIgnoreCase(email)) {
-                throw new IllegalArgumentException("Identity verification failed: The provided email address does not match our records for this account.");
-            }
-        }
-
-        if (verifyByMobile) {
-            String userMobile = user.getMobileNumber().replaceAll("[\\s\\-\\(\\)]", "");
-            if (!userMobile.equals(mobileNumber)) {
-                throw new IllegalArgumentException("Identity verification failed: The provided mobile number does not match our records for this account.");
-            }
+        if (!user.getEmail().trim().equalsIgnoreCase(email)) {
+            throw new IllegalArgumentException("Identity verification failed: The provided email address does not match our records for this account.");
         }
 
         // Invalidate any existing unused reset tokens for this user
@@ -218,60 +200,29 @@ public class AuthService {
         PasswordResetToken resetToken = new PasswordResetToken(user, token, expiry);
         passwordResetTokenRepository.save(resetToken);
 
-        // Mask phone number for user privacy and security (e.g., 0917****888)
-        String rawPhone = user.getMobileNumber();
-        String maskedMobile = rawPhone != null && rawPhone.length() >= 7
-                ? rawPhone.substring(0, 4) + "****" + rawPhone.substring(rawPhone.length() - 3)
-                : (rawPhone != null ? rawPhone : "N/A");
-
         // Mask email for user privacy (e.g., a***l@gmail.com)
-        String userEmail = user.getEmail();
-        if (userEmail == null || userEmail.trim().isEmpty()) {
-            userEmail = "akosirabanal@gmail.com";
-        }
+        String userEmail = user.getEmail().trim();
         String maskedEmail = userEmail;
         int atIdx = userEmail.indexOf('@');
         if (atIdx > 2) {
             maskedEmail = userEmail.charAt(0) + "***" + userEmail.charAt(atIdx - 1) + userEmail.substring(atIdx);
         }
 
-        // 1. Dispatch SMS via Semaphore API ONLY if verifying by mobile
-        boolean liveSmsSent = false;
-        if (verifyByMobile && !"email".equals(method)) {
-            liveSmsSent = semaphoreService.sendVerificationSms(user.getMobileNumber(), user.getFullName(), token, expiryMinutes);
-        }
+        // Dispatch Email via Gmail SMTP / Resend API
+        boolean liveEmailSent = emailService.sendVerificationEmail(userEmail, user.getFullName(), token, expiryMinutes);
 
-        // 2. Dispatch Email via Gmail SMTP / Resend API ONLY if verifying by email
-        boolean liveEmailSent = false;
-        if (verifyByEmail && !"mobile".equals(method)) {
-            liveEmailSent = emailService.sendVerificationEmail(userEmail, user.getFullName(), token, expiryMinutes);
-        }
-
-        StringBuilder sb = new StringBuilder("Identity verified! ");
-        if ("email".equals(method) || (verifyByEmail && !verifyByMobile)) {
-            maskedMobile = null; // Strictly do not include mobile info when verifying by email
-            sb.append("A verification code was sent to your Gmail (").append(maskedEmail).append("). Please check your inbox.");
-        } else if ("mobile".equals(method) || (verifyByMobile && !verifyByEmail)) {
-            maskedEmail = null; // Strictly do not include email info when verifying by mobile
-            sb.append("A verification code was sent to your phone via SMS (").append(maskedMobile).append(").");
-        } else {
-            if (liveEmailSent) {
-                sb.append("A verification code was sent to your Gmail (").append(maskedEmail).append(").");
-            } else if (liveSmsSent) {
-                sb.append("A verification code was sent to your phone (").append(maskedMobile).append(").");
-            } else {
-                sb.append("A verification code was dispatched to your account.");
-            }
-        }
+        String message = liveEmailSent
+                ? "Identity verified! A verification code was sent to your Gmail (" + maskedEmail + "). Please check your inbox."
+                : "Identity verified! External email service is in fallback mode for (" + maskedEmail + ").";
 
         // The HTTP response intentionally NEVER leaks the token to the client browser
         return new ForgotPasswordResponse(
-                sb.toString(),
-                maskedMobile,
+                message,
+                null,
                 maskedEmail,
                 expiryMinutes,
                 true,
-                liveSmsSent,
+                false,
                 liveEmailSent
         );
     }
