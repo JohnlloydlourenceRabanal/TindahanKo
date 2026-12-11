@@ -294,6 +294,70 @@ public class CustomerService {
     }
 
     /**
+     * Customer self-service online repayment (GCash / Maya) scoped strictly to the logged-in customer's own mobile number.
+     */
+    @Transactional
+    public PaymentResponse recordOnlineCustomerPayment(User user, PaymentRequest request) {
+        String normalizedMobile = PhoneUtils.normalizePhilippineMobile(user.getMobileNumber());
+        Customer customer = customerRepository.findByMobileNumber(normalizedMobile)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "No utang ledger profile is linked to your mobile number (" + normalizedMobile + ")."
+                ));
+
+        PaymentMethod method;
+        try {
+            method = request.getPaymentMethod() != null && !request.getPaymentMethod().isBlank()
+                    ? PaymentMethod.valueOf(request.getPaymentMethod().trim().toUpperCase())
+                    : PaymentMethod.GCASH;
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Invalid online payment method. Choose GCASH or MAYA.");
+        }
+
+        if (method != PaymentMethod.GCASH && method != PaymentMethod.MAYA) {
+            throw new IllegalArgumentException("Online repayments only support GCASH or MAYA.");
+        }
+
+        customer.applyPayment(request.getAmountPaid());
+        Customer updatedCustomer = customerRepository.save(customer);
+
+        String refId = (request.getReferenceNumber() != null && !request.getReferenceNumber().isBlank())
+                ? request.getReferenceNumber().trim()
+                : method.name() + "-" + System.currentTimeMillis();
+
+        String noteText = (request.getNotes() != null && !request.getNotes().isBlank())
+                ? request.getNotes().trim() + " (Ref: " + refId + ")"
+                : "Online " + method.name() + " repayment (Ref: " + refId + ")";
+
+        Payment payment = new Payment(
+                updatedCustomer,
+                user,
+                method,
+                request.getAmountPaid(),
+                PaymentStatus.PAID,
+                noteText
+        );
+        payment.setPaymongoRefId(refId);
+        Payment savedPayment = paymentRepository.save(payment);
+
+        CreditLedgerEntry entry = new CreditLedgerEntry(
+                updatedCustomer,
+                null,
+                savedPayment,
+                LedgerEntryType.PAYMENT,
+                request.getAmountPaid(),
+                updatedCustomer.getCurrentBalance(),
+                "Online " + method.name() + " Repayment (Ref: " + refId + ")"
+        );
+        ledgerEntryRepository.save(entry);
+
+        reconcileCreditTransactions(updatedCustomer);
+
+        SmsLog smsLog = smsNotificationService.sendPaymentReceipt(updatedCustomer, request.getAmountPaid(), method);
+
+        return PaymentResponse.fromEntity(savedPayment, updatedCustomer.getCurrentBalance(), smsLog.getDeliveryStatus().name());
+    }
+
+    /**
      * FR-022: Send a manual Semaphore SMS due date payment reminder to a specific customer.
      */
     @Transactional
