@@ -415,7 +415,6 @@ export function AnalyticsReports() {
                         <th>Type</th>
                         <th>Recipient</th>
                         <th>Message Body</th>
-                        <th>Status</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -434,19 +433,6 @@ export function AnalyticsReports() {
                             )}
                           </td>
                           <td style={{ maxWidth: '420px', fontSize: '12.5px' }}>{log.messageBody}</td>
-                          <td>
-                            <span
-                              className={`badge ${
-                                log.deliveryStatus === 'SENT'
-                                  ? 'badge-success'
-                                  : log.deliveryStatus === 'SIMULATED'
-                                  ? 'badge-warning'
-                                  : 'badge-danger'
-                              }`}
-                            >
-                              {log.deliveryStatus}
-                            </span>
-                          </td>
                         </tr>
                       ))}
                     </tbody>
