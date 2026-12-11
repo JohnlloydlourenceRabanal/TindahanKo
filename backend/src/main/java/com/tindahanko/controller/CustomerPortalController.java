@@ -1,11 +1,15 @@
 package com.tindahanko.controller;
 
 import com.tindahanko.dto.CustomerLedgerResponse;
+import com.tindahanko.dto.PaymentRequest;
+import com.tindahanko.dto.PaymentResponse;
 import com.tindahanko.entity.User;
 import com.tindahanko.exception.ResourceNotFoundException;
 import com.tindahanko.repository.UserRepository;
 import com.tindahanko.security.UserPrincipal;
 import com.tindahanko.service.CustomerService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -69,5 +73,19 @@ public class CustomerPortalController {
         User user = userRepository.findById(principal.getUserId())
                 .orElseThrow(() -> new ResourceNotFoundException("User account not found."));
         return ResponseEntity.ok(customerService.getAuthenticatedCustomerPortalById(user, customerId));
+    }
+
+    /**
+     * Authenticated Store Customer online repayment endpoint (GCash / Maya).
+     */
+    @PostMapping("/customer/portal/payments")
+    @PreAuthorize("hasRole('CUSTOMER')")
+    public ResponseEntity<PaymentResponse> submitOnlinePayment(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @Valid @RequestBody PaymentRequest request) {
+        User user = userRepository.findById(principal.getUserId())
+                .orElseThrow(() -> new ResourceNotFoundException("User account not found."));
+        PaymentResponse response = customerService.recordOnlineCustomerPayment(user, request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 }
