@@ -131,7 +131,7 @@ export function CustomerLedger() {
             alreadyCustomer: Boolean(res.alreadyCustomer),
             message: res.alreadyCustomer
               ? 'A customer utang profile with this mobile number already exists.'
-              : 'Registered user found — Customer Full Name filled automatically.',
+              : 'Registered user',
           });
         } else {
           setMobileLookup({ loading: false, found: false, alreadyCustomer: false, message: '' });
