@@ -186,6 +186,15 @@ export const storeApi = {
     return handleResponse(res);
   },
 
+  async submitOnlinePayment(token, payload) {
+    const res = await fetch(`${API_BASE_URL}/customer/portal/payments`, {
+      method: 'POST',
+      headers: authHeaders(token),
+      body: JSON.stringify(payload),
+    });
+    return handleResponse(res);
+  },
+
   // === Feature 5: Automated SMS Notification System ===
   async listSmsLogs(token, { type = 'ALL', status = 'ALL', page = 0, size = 10 } = {}) {
     const params = new URLSearchParams();
