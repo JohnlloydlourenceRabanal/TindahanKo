@@ -52,14 +52,12 @@ export function Login() {
 
         {isExpiredNotice && !error && (
           <div className="alert alert-error" role="alert" onClick={clearSessionExpired}>
-            <span className="alert-icon">🔒</span>
             <span>Your session has expired. Please sign in again to continue.</span>
           </div>
         )}
 
         {error && (
           <div className="alert alert-error" role="alert">
-            <span className="alert-icon">⚠️</span>
             <span>{error}</span>
           </div>
         )}

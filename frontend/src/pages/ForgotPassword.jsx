@@ -135,7 +135,6 @@ export function ForgotPassword() {
 
         {error && (
           <div className="alert alert-error" role="alert">
-            <span className="alert-icon">⚠️</span>
             <span>{error}</span>
           </div>
         )}
@@ -149,14 +148,14 @@ export function ForgotPassword() {
                 className={`recovery-toggle-btn ${method === 'email' ? 'active' : ''}`}
                 onClick={() => { setMethod('email'); setError(''); }}
               >
-                ✉️ Via Email (Gmail)
+                Via Email (Gmail)
               </button>
               <button
                 type="button"
                 className={`recovery-toggle-btn ${method === 'mobile' ? 'active' : ''}`}
                 onClick={() => { setMethod('mobile'); setError(''); }}
               >
-                📱 Via Mobile Number (SMS)
+                Via Mobile Number (SMS)
               </button>
             </div>
 
@@ -233,24 +232,23 @@ export function ForgotPassword() {
         {step === 2 && (
           <form onSubmit={handleResetPassword} className="auth-form">
             <div className="alert alert-success" style={{ marginBottom: '20px', alignItems: 'flex-start' }}>
-              <span className="alert-icon">🔔</span>
               <div>
                 <strong>Identity Verified!</strong>
                 <div style={{ marginTop: '4px', fontSize: '0.9rem' }}>
                   {method === 'email' ? (
                     <div>
                       {successInfo?.liveEmailSent ? (
-                        <span>✉️ Verification code sent to your Gmail (<strong>{successInfo?.maskedEmail}</strong>). Please check your inbox or spam!</span>
+                        <span>Verification code sent to your Gmail (<strong>{successInfo?.maskedEmail}</strong>). Please check your inbox or spam!</span>
                       ) : (
-                        <span>✉️ External email service is in fallback mode — verification code for <strong>{successInfo?.maskedEmail}</strong> was safely generated via server fallback.</span>
+                        <span>External email service is in fallback mode — verification code for <strong>{successInfo?.maskedEmail}</strong> was safely generated via server fallback.</span>
                       )}
                     </div>
                   ) : (
                     <div>
                       {successInfo?.liveSmsSent ? (
-                        <span>📱 Real SMS dispatched via Semaphore to <strong>{successInfo?.maskedMobile}</strong>.</span>
+                        <span>Real SMS dispatched via Semaphore to <strong>{successInfo?.maskedMobile}</strong>.</span>
                       ) : (
-                        <span>📱 External SMS gateway is in fallback mode — verification code for <strong>{successInfo?.maskedMobile}</strong> was safely generated via server fallback.</span>
+                        <span>External SMS gateway is in fallback mode — verification code for <strong>{successInfo?.maskedMobile}</strong> was safely generated via server fallback.</span>
                       )}
                     </div>
                   )}
@@ -297,7 +295,7 @@ export function ForgotPassword() {
                   onClick={() => setShowPassword(!showPassword)}
                   title={showPassword ? 'Hide password' : 'Show password'}
                 >
-                  {showPassword ? '👁️' : '🙈'}
+                  {showPassword ? 'Hide' : 'Show'}
                 </button>
               </div>
             </div>
@@ -318,7 +316,7 @@ export function ForgotPassword() {
             </div>
 
             <div style={{ fontSize: '0.78rem', color: '#475569', background: '#f1f5f9', border: '1px dashed #94a3b8', borderRadius: '6px', padding: '8px 12px', margin: '14px 0' }}>
-              🔔 <strong>Dual Recovery Channels (SMS &amp; Gmail):</strong> Outgoing verification is dispatched via Semaphore SMS and Gmail/Resend. For local evaluation without carrier top-ups, the verification code is logged securely in your Spring Boot server console.
+              <strong>Dual Recovery Channels (SMS &amp; Gmail):</strong> Outgoing verification is dispatched via Semaphore SMS and Gmail/Resend. For local evaluation without carrier top-ups, the verification code is logged securely in your Spring Boot server console.
             </div>
 
             <button
@@ -344,7 +342,7 @@ export function ForgotPassword() {
         {/* STEP 3: Success Screen */}
         {step === 3 && (
           <div className="reset-success-box">
-            <div className="success-icon-badge">✅</div>
+            <div className="success-icon-badge">OK</div>
             <h3>Password Reset Successfully!</h3>
             <p>
               Your new password is now active and hashed with BCrypt. You can proceed to sign in with your updated credentials.
