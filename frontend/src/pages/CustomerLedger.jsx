@@ -36,6 +36,7 @@ export function CustomerLedger() {
   const [formData, setFormData] = useState(EMPTY_CUSTOMER);
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [mobileLookup, setMobileLookup] = useState(null);
 
   // Record Cash Repayment Modal (FR-013, FR-014, FR-024)
   const [paymentTarget, setPaymentTarget] = useState(null);
@@ -85,6 +86,7 @@ export function CustomerLedger() {
       dueDate: defaultDue.toISOString().slice(0, 10),
     });
     setFormError('');
+    setMobileLookup(null);
     setShowCustomerModal(true);
   };
 
@@ -98,8 +100,52 @@ export function CustomerLedger() {
       dueDate: customer.dueDate || '',
     });
     setFormError('');
+    setMobileLookup(null);
     setShowCustomerModal(true);
   };
+
+  useEffect(() => {
+    if (!showCustomerModal || editingCustomer) {
+      setMobileLookup(null);
+      return;
+    }
+
+    const cleanMobile = formData.mobileNumber.trim();
+    if (!/^(09|\+639)\d{9}$/.test(cleanMobile)) {
+      setMobileLookup(null);
+      return;
+    }
+
+    let cancelled = false;
+    setMobileLookup({ loading: true });
+
+    const timer = setTimeout(async () => {
+      try {
+        const res = await storeApi.lookupUserByMobile(token, cleanMobile);
+        if (cancelled) return;
+        if (res?.found && res.fullName) {
+          setFormData((prev) => ({ ...prev, fullName: res.fullName }));
+          setMobileLookup({
+            loading: false,
+            found: true,
+            alreadyCustomer: Boolean(res.alreadyCustomer),
+            message: res.alreadyCustomer
+              ? 'A customer utang profile with this mobile number already exists.'
+              : 'Registered user found — Customer Full Name filled automatically.',
+          });
+        } else {
+          setMobileLookup({ loading: false, found: false, alreadyCustomer: false, message: '' });
+        }
+      } catch {
+        if (!cancelled) setMobileLookup(null);
+      }
+    }, 250);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [showCustomerModal, editingCustomer, formData.mobileNumber, token]);
 
   const handleSaveCustomer = async (e) => {
     e.preventDefault();
@@ -450,6 +496,33 @@ export function CustomerLedger() {
 
             <form onSubmit={handleSaveCustomer} className="auth-form">
               <div className="form-group">
+                <label htmlFor="custMobile">Mobile Number</label>
+                <input
+                  id="custMobile"
+                  type="text"
+                  required
+                  placeholder="09171234567"
+                  value={formData.mobileNumber}
+                  onChange={(e) => setFormData({ ...formData, mobileNumber: e.target.value })}
+                />
+                {!editingCustomer && mobileLookup?.loading && (
+                  <small className="form-hint" style={{ color: 'var(--text-light)' }}>
+                    Checking registered accounts...
+                  </small>
+                )}
+                {!editingCustomer && mobileLookup?.found && (
+                  <small
+                    className="form-hint"
+                    style={{
+                      color: mobileLookup.alreadyCustomer ? 'var(--danger, #dc2626)' : 'var(--success, #16a34a)',
+                    }}
+                  >
+                    {mobileLookup.message}
+                  </small>
+                )}
+              </div>
+
+              <div className="form-group">
                 <label htmlFor="custName">Customer Full Name</label>
                 <input
                   id="custName"
@@ -458,18 +531,6 @@ export function CustomerLedger() {
                   placeholder="e.g., Pedro Penduko"
                   value={formData.fullName}
                   onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="custMobile">Philippine Mobile Number</label>
-                <input
-                  id="custMobile"
-                  type="text"
-                  required
-                  placeholder="09171234567"
-                  value={formData.mobileNumber}
-                  onChange={(e) => setFormData({ ...formData, mobileNumber: e.target.value })}
                 />
               </div>
 

@@ -32,6 +32,11 @@ public class CustomerController {
         return ResponseEntity.ok(customerService.listCustomers(search, filter, page, size));
     }
 
+    @GetMapping("/lookup-by-mobile")
+    public ResponseEntity<Map<String, Object>> lookupRegisteredUserByMobile(@RequestParam String mobileNumber) {
+        return ResponseEntity.ok(customerService.lookupRegisteredUserByMobile(mobileNumber));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<CustomerResponse> getCustomer(@PathVariable Long id) {
         return ResponseEntity.ok(customerService.getCustomerById(id));

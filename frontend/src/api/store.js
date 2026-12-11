@@ -112,6 +112,14 @@ export const storeApi = {
     return handleResponse(res);
   },
 
+  async lookupUserByMobile(token, mobileNumber) {
+    const params = new URLSearchParams({ mobileNumber });
+    const res = await fetch(`${API_BASE_URL}/owner/customers/lookup-by-mobile?${params.toString()}`, {
+      headers: authHeaders(token),
+    });
+    return handleResponse(res);
+  },
+
   async createCustomer(token, payload) {
     const res = await fetch(`${API_BASE_URL}/owner/customers`, {
       method: 'POST',
