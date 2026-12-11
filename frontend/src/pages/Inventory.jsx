@@ -254,26 +254,24 @@ export function Inventory() {
 
         {error && (
           <div className="alert alert-error" role="alert">
-            <span>⚠️ {error}</span>
+            <span>{error}</span>
           </div>
         )}
         {successMsg && (
           <div className="alert alert-success" role="status">
-            <span>✅ {successMsg}</span>
+            <span>{successMsg}</span>
           </div>
         )}
 
         {summary && (
           <div className="stats-grid">
             <div className="stat-card">
-              <div className="stat-icon">📦</div>
               <div className="stat-info">
                 <span className="stat-label">Active Products</span>
                 <span className="stat-value">{summary.totalProducts}</span>
               </div>
             </div>
             <div className="stat-card">
-              <div className="stat-icon">⚠️</div>
               <div className="stat-info">
                 <span className="stat-label">Low / Out of Stock</span>
                 <span className="stat-value text-danger">
@@ -282,14 +280,12 @@ export function Inventory() {
               </div>
             </div>
             <div className="stat-card">
-              <div className="stat-icon">🏷️</div>
               <div className="stat-info">
                 <span className="stat-label">Inventory Cost Value</span>
                 <span className="stat-value">{formatPhp(summary.totalCostValuation)}</span>
               </div>
             </div>
             <div className="stat-card">
-              <div className="stat-icon">💰</div>
               <div className="stat-info">
                 <span className="stat-label">Inventory Retail Value</span>
                 <span className="stat-value">{formatPhp(summary.totalRetailValuation)}</span>
@@ -437,7 +433,7 @@ export function Inventory() {
 
             {formError && (
               <div className="alert alert-error" role="alert">
-                <span>⚠️ {formError}</span>
+                <span>{formError}</span>
               </div>
             )}
 
@@ -560,7 +556,7 @@ export function Inventory() {
 
             {adjustError && (
               <div className="alert alert-error" role="alert">
-                <span>⚠️ {adjustError}</span>
+                <span>{adjustError}</span>
               </div>
             )}
 

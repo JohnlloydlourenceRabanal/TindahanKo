@@ -110,7 +110,6 @@ export function Register() {
 
         {generalError && (
           <div className="alert alert-error" role="alert">
-            <span className="alert-icon">⚠️</span>
             <span>{generalError}</span>
           </div>
         )}

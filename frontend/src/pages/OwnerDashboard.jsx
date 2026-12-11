@@ -73,12 +73,12 @@ export function OwnerDashboard() {
 
         {error && (
           <div className="alert alert-error" role="alert">
-            <span>⚠️ {error}</span>
+            <span>{error}</span>
           </div>
         )}
         {actionMsg && (
           <div className="alert alert-success" role="status">
-            <span>✅ {actionMsg}</span>
+            <span>{actionMsg}</span>
           </div>
         )}
 
@@ -90,7 +90,6 @@ export function OwnerDashboard() {
           <>
             <div className="stats-grid">
               <div className="stat-card stat-highlight">
-                <div className="stat-icon">💵</div>
                 <div className="stat-info">
                   <span className="stat-label">Today&apos;s Sales Revenue</span>
                   <span className="stat-value text-accent">{stats?.todaySalesRevenue || 'PHP 0.00'}</span>
@@ -98,7 +97,6 @@ export function OwnerDashboard() {
               </div>
 
               <div className="stat-card">
-                <div className="stat-icon">📋</div>
                 <div className="stat-info">
                   <span className="stat-label">Total Utang Receivables</span>
                   <span className="stat-value text-danger">{stats?.totalReceivables || 'PHP 0.00'}</span>
@@ -106,7 +104,6 @@ export function OwnerDashboard() {
               </div>
 
               <div className="stat-card">
-                <div className="stat-icon">📦</div>
                 <div className="stat-info">
                   <span className="stat-label">Active Products</span>
                   <span className="stat-value">{stats?.totalProducts ?? 0} Items</span>
@@ -114,7 +111,6 @@ export function OwnerDashboard() {
               </div>
 
               <div className="stat-card">
-                <div className="stat-icon">⚠️</div>
                 <div className="stat-info">
                   <span className="stat-label">Low / Out of Stock</span>
                   <span className={`stat-value ${(stats?.lowStockCount ?? 0) > 0 ? 'text-danger' : 'text-success'}`}>
@@ -129,15 +125,12 @@ export function OwnerDashboard() {
               <h3>Quick Store Operations</h3>
               <div className="action-buttons-grid">
                 <button type="button" className="action-btn" onClick={() => navigate('/owner/pos')}>
-                  <span className="action-btn-icon">🛒</span>
                   <span>Point of Sale & Utang Charge</span>
                 </button>
                 <button type="button" className="action-btn" onClick={() => navigate('/owner/ledger')}>
-                  <span className="action-btn-icon">💵</span>
                   <span>Record Cash Repayment</span>
                 </button>
                 <button type="button" className="action-btn" onClick={() => navigate('/owner/inventory')}>
-                  <span className="action-btn-icon">📦</span>
                   <span>Manage Product Inventory</span>
                 </button>
                 <button
@@ -146,7 +139,6 @@ export function OwnerDashboard() {
                   disabled={busyReminder}
                   onClick={handleDispatchReminders}
                 >
-                  <span className="action-btn-icon">📱</span>
                   <span>{busyReminder ? 'Sending SMS...' : 'Send Due SMS Reminders'}</span>
                 </button>
               </div>
