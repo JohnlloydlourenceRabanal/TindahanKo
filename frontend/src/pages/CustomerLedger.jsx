@@ -289,7 +289,6 @@ export function CustomerLedger() {
               </div>
             </div>
             <div className="stat-card">
-              <div className="stat-icon">⏰</div>
               <div className="stat-info">
                 <span className="stat-label">Overdue Accounts</span>
                 <span className="stat-value text-danger">{summary.overdueCount}</span>
