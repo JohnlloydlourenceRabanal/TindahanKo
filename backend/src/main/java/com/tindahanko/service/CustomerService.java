@@ -91,6 +91,50 @@ public class CustomerService {
         return CustomerResponse.fromEntity(customer, hasPaidPayments(customerId));
     }
 
+    @Transactional(readOnly = true)
+    public Map<String, Object> lookupRegisteredUserByMobile(String rawMobile) {
+        Map<String, Object> result = new HashMap<>();
+        result.put("found", false);
+        result.put("fullName", "");
+        result.put("alreadyCustomer", false);
+
+        if (rawMobile == null || rawMobile.isBlank()) {
+            return result;
+        }
+
+        String trimmed = rawMobile.trim();
+        String normalized;
+        try {
+            normalized = PhoneUtils.normalizePhilippineMobile(trimmed);
+        } catch (IllegalArgumentException ex) {
+            return result;
+        }
+
+        boolean alreadyCustomer = customerRepository.existsByMobileNumber(normalized);
+        result.put("alreadyCustomer", alreadyCustomer);
+
+        Optional<User> userOpt = userRepository.findByMobileNumber(normalized);
+        if (userOpt.isEmpty() && !trimmed.equals(normalized)) {
+            userOpt = userRepository.findByMobileNumber(trimmed);
+        }
+
+        if (userOpt.isPresent()) {
+            User user = userOpt.get();
+            result.put("found", true);
+            result.put("fullName", user.getFullName());
+            result.put("username", user.getUsername());
+            return result;
+        }
+
+        Optional<Customer> existingCustomer = customerRepository.findByMobileNumber(normalized);
+        if (existingCustomer.isPresent()) {
+            result.put("found", true);
+            result.put("fullName", existingCustomer.get().getFullName());
+        }
+
+        return result;
+    }
+
     @Transactional
     public CustomerResponse createCustomer(CustomerRequest request) {
         String normalizedMobile = PhoneUtils.normalizePhilippineMobile(request.getMobileNumber());
