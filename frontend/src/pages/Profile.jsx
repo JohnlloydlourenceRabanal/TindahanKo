@@ -176,13 +176,13 @@ export function Profile() {
               className={`profile-tab-btn ${activeTab === 'profile' ? 'active' : ''}`}
               onClick={() => { setActiveTab('profile'); setProfileSuccess(''); setProfileError(''); }}
             >
-              👤 Profile Information
+              Profile Information
             </button>
             <button
               className={`profile-tab-btn ${activeTab === 'password' ? 'active' : ''}`}
               onClick={() => { setActiveTab('password'); setPasswordSuccess(''); setPasswordError(''); }}
             >
-              🔒 Change Password
+              Change Password
             </button>
           </div>
 
@@ -196,13 +196,13 @@ export function Profile() {
 
               {profileSuccess && (
                 <div className="alert alert-success" role="alert">
-                  <span>✅ {profileSuccess}</span>
+                  <span>{profileSuccess}</span>
                 </div>
               )}
 
               {profileError && (
                 <div className="alert alert-error" role="alert">
-                  <span>⚠️ {profileError}</span>
+                  <span>{profileError}</span>
                 </div>
               )}
 
@@ -287,13 +287,13 @@ export function Profile() {
 
               {passwordSuccess && (
                 <div className="alert alert-success" role="alert">
-                  <span>✅ {passwordSuccess}</span>
+                  <span>{passwordSuccess}</span>
                 </div>
               )}
 
               {passwordError && (
                 <div className="alert alert-error" role="alert">
-                  <span>⚠️ {passwordError}</span>
+                  <span>{passwordError}</span>
                 </div>
               )}
 
@@ -315,7 +315,7 @@ export function Profile() {
                       onClick={() => setShowCurrentPw(!showCurrentPw)}
                       title={showCurrentPw ? 'Hide password' : 'Show password'}
                     >
-                      {showCurrentPw ? '👁️' : '🙈'}
+                      {showCurrentPw ? 'Hide' : 'Show'}
                     </button>
                   </div>
                 </div>
@@ -338,7 +338,7 @@ export function Profile() {
                       onClick={() => setShowNewPw(!showNewPw)}
                       title={showNewPw ? 'Hide password' : 'Show password'}
                     >
-                      {showNewPw ? '👁️' : '🙈'}
+                      {showNewPw ? 'Hide' : 'Show'}
                     </button>
                   </div>
                   <span className="field-hint">Must be at least 8 characters and differ from your current password.</span>

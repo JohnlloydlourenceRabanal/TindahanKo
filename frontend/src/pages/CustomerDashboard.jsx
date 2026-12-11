@@ -57,7 +57,7 @@ export function CustomerDashboard() {
 
         {error && (
           <div className="alert alert-error" role="alert">
-            <span>⚠️ {error}</span>
+            <span>{error}</span>
           </div>
         )}
 
@@ -69,7 +69,6 @@ export function CustomerDashboard() {
           <>
             <div className="stats-grid">
               <div className="stat-card stat-highlight">
-                <div className="stat-icon">💳</div>
                 <div className="stat-info">
                   <span className="stat-label">Outstanding Utang Balance</span>
                   <span className="stat-value text-danger">
@@ -79,7 +78,6 @@ export function CustomerDashboard() {
               </div>
 
               <div className="stat-card">
-                <div className="stat-icon">🛡️</div>
                 <div className="stat-info">
                   <span className="stat-label">Assigned Credit Limit</span>
                   <span className="stat-value">{overview?.creditLimit || 'Not assigned'}</span>
@@ -87,7 +85,6 @@ export function CustomerDashboard() {
               </div>
 
               <div className="stat-card">
-                <div className="stat-icon">📅</div>
                 <div className="stat-info">
                   <span className="stat-label">Payment Due Date</span>
                   <span className={`stat-value ${overview?.overdue ? 'text-danger' : ''}`}>
@@ -97,7 +94,6 @@ export function CustomerDashboard() {
               </div>
 
               <div className="stat-card">
-                <div className="stat-icon">✅</div>
                 <div className="stat-info">
                   <span className="stat-label">Payment Status</span>
                   <span className="stat-value">{overview?.paymentStatus || 'Good Standing'}</span>
@@ -109,7 +105,7 @@ export function CustomerDashboard() {
               <div className="section-card">
                 <div className="alert alert-info" style={{ marginBottom: 0 }}>
                   <span>
-                    ℹ️ Your account mobile number (<strong>{user?.mobileNumber}</strong>) does not have an active credit ledger profile with the store yet. Once the Store Owner adds your mobile number to the Customer Utang Ledger, your itemized purchases and balance will automatically appear here.
+                    Your account mobile number (<strong>{user?.mobileNumber}</strong>) does not have an active credit ledger profile with the store yet. Once the Store Owner adds your mobile number to the Customer Utang Ledger, your itemized purchases and balance will automatically appear here.
                   </span>
                 </div>
               </div>

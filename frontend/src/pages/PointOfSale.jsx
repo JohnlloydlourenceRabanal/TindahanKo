@@ -208,20 +208,20 @@ export function PointOfSale() {
             className={`tab-btn ${activeTab === 'pos' ? 'active' : ''}`}
             onClick={() => setActiveTab('pos')}
           >
-            🛒 New Sale Terminal
+            New Sale Terminal
           </button>
           <button
             type="button"
             className={`tab-btn ${activeTab === 'history' ? 'active' : ''}`}
             onClick={() => setActiveTab('history')}
           >
-            🧾 Sales History ({salesHistory.length})
+            Sales History ({salesHistory.length})
           </button>
         </div>
 
         {error && (
           <div className="alert alert-error" role="alert">
-            <span>⚠️ {error}</span>
+            <span>{error}</span>
           </div>
         )}
 
@@ -348,14 +348,14 @@ export function PointOfSale() {
                     className={`sale-type-btn ${saleType === 'CASH' ? 'active-cash' : ''}`}
                     onClick={() => setSaleType('CASH')}
                   >
-                    💵 Cash Sale
+                    Cash Sale
                   </button>
                   <button
                     type="button"
                     className={`sale-type-btn ${saleType === 'CREDIT' ? 'active-credit' : ''}`}
                     onClick={() => setSaleType('CREDIT')}
                   >
-                    📝 Credit (Utang)
+                    Credit (Utang)
                   </button>
                 </div>
 
@@ -416,7 +416,7 @@ export function PointOfSale() {
                         </div>
                         {creditLimitExceeded && (
                           <div className="text-danger fw-bold" style={{ marginTop: '4px' }}>
-                            🚫 Blocked: Purchase exceeds customer credit limit!
+                            Blocked: Purchase exceeds customer credit limit!
                           </div>
                         )}
                       </div>
@@ -549,7 +549,7 @@ export function PointOfSale() {
 
             <div className="alert alert-success">
               <span>
-                ✅ {receipt.saleType === 'CASH' ? 'Cash Sale completed' : 'Credit (Utang) Sale recorded'} and inventory updated automatically.
+                {receipt.saleType === 'CASH' ? 'Cash Sale completed' : 'Credit (Utang) Sale recorded'} and inventory updated automatically.
               </span>
             </div>
 
@@ -609,7 +609,7 @@ export function PointOfSale() {
               <div className="alert alert-info" style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
                 <strong>Automated SMS Notifications:</strong>
                 {receipt.alertsTriggered.map((msg, idx) => (
-                  <div key={idx}>📱 {msg}</div>
+                  <div key={idx}>{msg}</div>
                 ))}
               </div>
             )}

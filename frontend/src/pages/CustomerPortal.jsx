@@ -77,7 +77,7 @@ export function CustomerPortal() {
 
           {error && (
             <div className="alert alert-error" role="alert" style={{ marginTop: '14px', marginBottom: 0 }}>
-              <span>⚠️ {error}</span>
+              <span>{error}</span>
             </div>
           )}
         </div>
@@ -87,7 +87,6 @@ export function CustomerPortal() {
             {/* FR-018: Balance, Credit Limit, Due Date, Payment Status */}
             <div className="stats-grid">
               <div className="stat-card stat-highlight">
-                <div className="stat-icon">💳</div>
                 <div className="stat-info">
                   <span className="stat-label">Current Utang Balance</span>
                   <span className="stat-value text-danger">
@@ -96,14 +95,12 @@ export function CustomerPortal() {
                 </div>
               </div>
               <div className="stat-card">
-                <div className="stat-icon">🛡️</div>
                 <div className="stat-info">
                   <span className="stat-label">Assigned Credit Limit</span>
                   <span className="stat-value">{formatPhp(portalData.customer.creditLimit)}</span>
                 </div>
               </div>
               <div className="stat-card">
-                <div className="stat-icon">📅</div>
                 <div className="stat-info">
                   <span className="stat-label">Assigned Due Date</span>
                   <span className={`stat-value ${portalData.customer.overdue ? 'text-danger' : ''}`}>
@@ -112,7 +109,6 @@ export function CustomerPortal() {
                 </div>
               </div>
               <div className="stat-card">
-                <div className="stat-icon">✅</div>
                 <div className="stat-info">
                   <span className="stat-label">Payment Status</span>
                   <span className="stat-value">{portalData.customer.paymentStatus}</span>

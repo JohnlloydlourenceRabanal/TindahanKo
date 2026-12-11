@@ -259,33 +259,30 @@ export function CustomerLedger() {
 
         {error && (
           <div className="alert alert-error" role="alert">
-            <span>⚠️ {error}</span>
+            <span>{error}</span>
           </div>
         )}
         {successMsg && (
           <div className="alert alert-success" role="status">
-            <span>✅ {successMsg}</span>
+            <span>{successMsg}</span>
           </div>
         )}
 
         {summary && (
           <div className="stats-grid">
             <div className="stat-card">
-              <div className="stat-icon">👥</div>
               <div className="stat-info">
                 <span className="stat-label">Registered Customers</span>
                 <span className="stat-value">{summary.totalCustomers}</span>
               </div>
             </div>
             <div className="stat-card">
-              <div className="stat-icon">📋</div>
               <div className="stat-info">
                 <span className="stat-label">Total Utang Receivables</span>
                 <span className="stat-value text-accent">{formatPhp(summary.totalReceivables)}</span>
               </div>
             </div>
             <div className="stat-card">
-              <div className="stat-icon">🧾</div>
               <div className="stat-info">
                 <span className="stat-label">Active Debtors</span>
                 <span className="stat-value">{summary.activeDebtorsCount}</span>
@@ -400,7 +397,7 @@ export function CustomerLedger() {
                             onClick={() => handleSendReminder(c)}
                             title="Send SMS Due Date Reminder"
                           >
-                            {busyActionId === `remind-${c.customerId}` ? 'Sending...' : '📱 Remind'}
+                            {busyActionId === `remind-${c.customerId}` ? 'Sending...' : 'Remind'}
                           </button>
                           <button
                             type="button"
@@ -448,7 +445,7 @@ export function CustomerLedger() {
 
             {formError && (
               <div className="alert alert-error" role="alert">
-                <span>⚠️ {formError}</span>
+                <span>{formError}</span>
               </div>
             )}
 
@@ -552,7 +549,7 @@ export function CustomerLedger() {
 
             {paymentError && (
               <div className="alert alert-error" role="alert">
-                <span>⚠️ {paymentError}</span>
+                <span>{paymentError}</span>
               </div>
             )}
 

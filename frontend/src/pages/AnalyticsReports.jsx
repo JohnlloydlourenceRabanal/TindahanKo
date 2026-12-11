@@ -112,25 +112,25 @@ export function AnalyticsReports() {
             className={`tab-btn ${activeTab === 'analytics' ? 'active' : ''}`}
             onClick={() => setActiveTab('analytics')}
           >
-            📊 Sales & Receivables Analytics
+            Sales & Receivables Analytics
           </button>
           <button
             type="button"
             className={`tab-btn ${activeTab === 'sms' ? 'active' : ''}`}
             onClick={() => setActiveTab('sms')}
           >
-            📱 SMS Notification Logs ({smsData?.summary?.total ?? 0})
+            SMS Notification Logs ({smsData?.summary?.total ?? 0})
           </button>
         </div>
 
         {error && (
           <div className="alert alert-error" role="alert">
-            <span>⚠️ {error}</span>
+            <span>{error}</span>
           </div>
         )}
         {successMsg && (
           <div className="alert alert-success" role="status">
-            <span>✅ {successMsg}</span>
+            <span>{successMsg}</span>
           </div>
         )}
 
@@ -141,14 +141,12 @@ export function AnalyticsReports() {
             {/* FR-029 KPI Cards */}
             <div className="stats-grid">
               <div className="stat-card stat-highlight">
-                <div className="stat-icon">💵</div>
                 <div className="stat-info">
                   <span className="stat-label">Today&apos;s Sales Revenue</span>
                   <span className="stat-value text-accent">{formatPhp(analytics.todaySalesRevenue)}</span>
                 </div>
               </div>
               <div className="stat-card">
-                <div className="stat-icon">📋</div>
                 <div className="stat-info">
                   <span className="stat-label">Outstanding Utang Receivables</span>
                   <span className="stat-value text-danger">
@@ -157,14 +155,12 @@ export function AnalyticsReports() {
                 </div>
               </div>
               <div className="stat-card">
-                <div className="stat-icon">📈</div>
                 <div className="stat-info">
                   <span className="stat-label">Debt Collection Rate</span>
                   <span className="stat-value text-success">{analytics.collectionRate}%</span>
                 </div>
               </div>
               <div className="stat-card">
-                <div className="stat-icon">🏷️</div>
                 <div className="stat-info">
                   <span className="stat-label">Inventory Valuation (Retail)</span>
                   <span className="stat-value">{formatPhp(analytics.inventoryRetailValuation)}</span>
@@ -278,7 +274,7 @@ export function AnalyticsReports() {
               </p>
               <div className="export-grid">
                 <div className="export-card">
-                  <h4>🧾 Sales Transactions Report</h4>
+                  <h4>Sales Transactions Report</h4>
                   <p>All recorded Cash and Credit (Utang) sales with itemized descriptions and totals.</p>
                   <div className="export-btn-row">
                     <button
@@ -301,7 +297,7 @@ export function AnalyticsReports() {
                 </div>
 
                 <div className="export-card">
-                  <h4>📦 Inventory & Valuation Report</h4>
+                  <h4>Inventory & Valuation Report</h4>
                   <p>Live product stock counts, reorder thresholds, cost valuation, and retail valuation.</p>
                   <div className="export-btn-row">
                     <button
@@ -324,7 +320,7 @@ export function AnalyticsReports() {
                 </div>
 
                 <div className="export-card">
-                  <h4>📋 Utang Receivables Report</h4>
+                  <h4>Utang Receivables Report</h4>
                   <p>Customer credit limits, current unpaid balances, available credit, and overdue flags.</p>
                   <div className="export-btn-row">
                     <button
@@ -377,7 +373,7 @@ export function AnalyticsReports() {
                     disabled={busyAction === 'remind'}
                     onClick={handleBulkReminders}
                   >
-                    {busyAction === 'remind' ? 'Sending...' : '📱 Send Due/Overdue Reminders'}
+                    {busyAction === 'remind' ? 'Sending...' : 'Send Due/Overdue Reminders'}
                   </button>
                   <button
                     type="button"
@@ -385,7 +381,7 @@ export function AnalyticsReports() {
                     disabled={busyAction === 'lowstock'}
                     onClick={handleLowStockAlerts}
                   >
-                    {busyAction === 'lowstock' ? 'Checking...' : '⚠️ Trigger Low Stock Alerts'}
+                    {busyAction === 'lowstock' ? 'Checking...' : 'Trigger Low Stock Alerts'}
                   </button>
                 </div>
               </div>
