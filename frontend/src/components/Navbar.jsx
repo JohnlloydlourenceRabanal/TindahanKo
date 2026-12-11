@@ -7,8 +7,8 @@ export function Navbar() {
   const location = useLocation();
 
   const handleLogout = () => {
+    navigate('/login', { replace: true, state: null });
     logout();
-    navigate('/login');
   };
 
   const isOwner = user?.role === 'STORE_OWNER';
