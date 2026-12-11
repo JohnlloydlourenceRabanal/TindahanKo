@@ -18,6 +18,9 @@ public class PaymentRequest {
     @Size(max = 255, message = "Notes must not exceed 255 characters")
     private String notes;
 
+    @Size(max = 100, message = "Reference number must not exceed 100 characters")
+    private String referenceNumber;
+
     public BigDecimal getAmountPaid() { return amountPaid; }
     public void setAmountPaid(BigDecimal amountPaid) { this.amountPaid = amountPaid; }
 
@@ -26,4 +29,7 @@ public class PaymentRequest {
 
     public String getNotes() { return notes; }
     public void setNotes(String notes) { this.notes = notes; }
+
+    public String getReferenceNumber() { return referenceNumber; }
+    public void setReferenceNumber(String referenceNumber) { this.referenceNumber = referenceNumber; }
 }
