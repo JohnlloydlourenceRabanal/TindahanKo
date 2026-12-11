@@ -120,30 +120,6 @@ export function OwnerDashboard() {
               </div>
             </div>
 
-            {/* Quick 3-Step Store Operations (FR-013, NFR-004) */}
-            <div className="section-card">
-              <h3>Quick Store Operations</h3>
-              <div className="action-buttons-grid">
-                <button type="button" className="action-btn" onClick={() => navigate('/owner/pos')}>
-                  <span>Point of Sale & Utang Charge</span>
-                </button>
-                <button type="button" className="action-btn" onClick={() => navigate('/owner/ledger')}>
-                  <span>Record Cash Repayment</span>
-                </button>
-                <button type="button" className="action-btn" onClick={() => navigate('/owner/inventory')}>
-                  <span>Manage Product Inventory</span>
-                </button>
-                <button
-                  type="button"
-                  className="action-btn"
-                  disabled={busyReminder}
-                  onClick={handleDispatchReminders}
-                >
-                  <span>{busyReminder ? 'Sending SMS...' : 'Send Due SMS Reminders'}</span>
-                </button>
-              </div>
-            </div>
-
             <div className="two-col-grid">
               {/* Live Low Stock Alerts (FR-005) */}
               <div className="section-card" style={{ marginBottom: 0 }}>
