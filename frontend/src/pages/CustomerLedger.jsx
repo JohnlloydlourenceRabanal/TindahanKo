@@ -257,7 +257,7 @@ export function CustomerLedger() {
         );
       } else {
         setSuccessMsg(
-          `SMS payment reminder (${log.deliveryStatus}) sent to ${customer.fullName} (${customer.mobileNumber}).`
+          `SMS payment reminder sent to ${customer.fullName} (${customer.mobileNumber}).`
         );
       }
     } catch (err) {
