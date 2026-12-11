@@ -26,8 +26,14 @@ export function Login() {
     setSubmitting(true);
     try {
       const user = await login(username.trim(), password);
-      // Redirect based on role
-      const redirectPath = location.state?.from?.pathname || (user.role === 'STORE_OWNER' ? '/owner/dashboard' : '/customer/dashboard');
+      const defaultPath = user.role === 'STORE_OWNER' ? '/owner/dashboard' : '/customer/dashboard';
+      const fromPath = location.state?.from?.pathname;
+      const isAllowedFromPath =
+        fromPath &&
+        !['/login', '/register', '/forgot-password', '/unauthorized'].includes(fromPath) &&
+        !(user.role === 'STORE_OWNER' && fromPath.startsWith('/customer')) &&
+        !(user.role === 'CUSTOMER' && fromPath.startsWith('/owner'));
+      const redirectPath = isAllowedFromPath ? fromPath : defaultPath;
       navigate(redirectPath, { replace: true });
     } catch (err) {
       setError(err.message || 'Invalid username or password.');
